@@ -6,6 +6,9 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import Landing from './pages/Landing';
+import Materials from './pages/Materials';
+import Products from './pages/Products';
+import ProductDetail from './pages/ProductDetail';
 
 export default function App() {
   return (
@@ -18,9 +21,9 @@ export default function App() {
       {/* Private pages: all share the Layout and need a login */}
       <Route element={<ProtectedRoute><Layout /></ProtectedRoute>}>
         <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/materials" element={<Placeholder title="Materials" />} />
-        <Route path="/products" element={<Placeholder title="Products" />} />
-        <Route path="/products/:id" element={<Placeholder title="Product detail" />} />
+        <Route path="/materials" element={<Materials />} />
+        <Route path="/products" element={<Products />} />
+        <Route path="/products/:id" element={<ProductDetail />} />
         <Route path="/inventory" element={<Placeholder title="Inventory" />} />
         <Route path="/costing" element={<Placeholder title="Costing" />} />
         <Route path="/costing/:id" element={<Placeholder title="Cost breakdown" />} />

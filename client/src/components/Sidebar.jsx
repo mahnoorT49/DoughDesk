@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import Logo from './Logo';
 
 const mainLinks = [
   { to: '/dashboard', label: 'Dashboard' },
@@ -17,16 +18,15 @@ const bottomLinks = [
 
 // NavLink adds the class "active" to the link of the current page automatically
 export default function Sidebar({ open, onNavigate }) {
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
 
   return (
     <aside className={'sidebar' + (open ? ' open' : '')} onClick={onNavigate}>
-      <div className="logo">DoughDesk</div>
+      <Logo />
       <nav>
         {mainLinks.map((l) => <NavLink key={l.to} to={l.to}>{l.label}</NavLink>)}
       </nav>
       <div className="sidebar-bottom">
-        <div className="user-name">Signed in as {user.name}</div>
         {bottomLinks.map((l) => <NavLink key={l.to} to={l.to}>{l.label}</NavLink>)}
         <button className="sidebar-link" onClick={logout}>Log out</button>
       </div>

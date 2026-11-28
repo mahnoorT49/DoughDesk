@@ -33,7 +33,7 @@ export default function Dashboard() {
       </div>
 
       <div className="two-col">
-        <div className="card">
+        <div className="card dash-card">
           <h3>Low Stock</h3>
           {data.lowStock.length === 0 ? (
             <p className="empty-state">No materials are running low.</p>
@@ -55,7 +55,7 @@ export default function Dashboard() {
           )}
         </div>
 
-        <div className="card">
+        <div className="card dash-card">
           <h3>Out of Stock</h3>
           {data.outOfStock.length === 0 ? (
             <p className="empty-state">Nothing is out of stock.</p>
@@ -74,7 +74,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="card">
+      <div className="card dash-card">
         <h3>Recent Activity</h3>
         {data.recentLogs.length === 0 ? (
           <p className="empty-state">No activity yet. Record material use or production to see it here.</p>

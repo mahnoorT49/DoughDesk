@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { formatPKR } from '../utils/formatPKR';
+import Logo from '../components/Logo';
 
 const features = [
   { title: 'Track Ingredients & Costs', text: 'Keep every material, its unit and its price in one place.' },
@@ -28,7 +29,7 @@ export default function Landing() {
     <div className="landing">
       {/* Top bar */}
       <header className="landing-top">
-        <div className="logo">DoughDesk</div>
+        <Logo />
         <nav className="landing-nav">
           <a href="#features" className="btn-secondary btn-small">Features</a>
           <a href="#how" className="btn-secondary btn-small">How it works</a>
@@ -74,7 +75,6 @@ export default function Landing() {
               </div>
             </div>
             <div className="card"><h3>Cost per unit</h3>{formatPKR(167.5)}</div>
-            <p className="preview-caption">Sample data</p>
           </div>
         </div>
       </section>
@@ -154,11 +154,15 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Footer */}
+      {/* Footer: sample contact details, replace with the real ones later */}
       <footer className="landing-footer">
-        <div className="logo">DoughDesk</div>
-        <Link to="/help">Help</Link>
-        <span>Team kimio · CS-344 Web Engineering</span>
+        <Logo color="brown" />
+        <div className="footer-contact">
+          <h3>Contact us</h3>
+          <p><a href="mailto:contact@doughdesk.example">contact@doughdesk.example</a></p>
+          <p>+92 300 0000000</p>
+          <p>Sample Street, City, Pakistan</p>
+        </div>
       </footer>
     </div>
   );

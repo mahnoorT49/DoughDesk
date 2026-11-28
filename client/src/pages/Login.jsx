@@ -27,7 +27,7 @@ export default function Login() {
   }
 
   return (
-    <AuthLayout tagline="Welcome back to the kitchen office." title="Log in">
+    <AuthLayout tagline="Welcome back to the kitchen office." text="Your materials, products and stock are right where you left them." title="Log in">
       <Alert type="error">{error}</Alert>
       <form onSubmit={handleSubmit}>
         <div className="form-group">

@@ -38,7 +38,7 @@ export default function Register() {
   }
 
   return (
-    <AuthLayout tagline="Welcome to the kitchen office." title="Registration">
+    <AuthLayout tagline="Welcome to the kitchen office." text="Create an account to track your ingredients and see what every bake really costs." title="Registration">
       <Alert type="error">{error}</Alert>
       <form onSubmit={handleSubmit}>
         <div className="form-group">

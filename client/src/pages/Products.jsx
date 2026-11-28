@@ -1,0 +1,98 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from '../api';
+import { formatPKR } from '../utils/formatPKR';
+import Alert from '../components/Alert';
+import Loading from '../components/Loading';
+import EmptyState from '../components/EmptyState';
+import ConfirmDialog from '../components/ConfirmDialog';
+import ProductForm from '../components/ProductForm';
+
+export default function Products() {
+  const [products, setProducts] = useState(null);   // null until the server answers
+  const [notice, setNotice] = useState(null);       // { type: 'success' | 'error', text }
+  const [showForm, setShowForm] = useState(false);  // is the Add Product form open?
+  const [toDelete, setToDelete] = useState(null);   // the product waiting for delete confirmation
+  const [reload, setReload] = useState(0);          // bump this number to load the list again
+
+  useEffect(() => {
+    api('/products')
+      .then(setProducts)
+      .catch((err) => setNotice({ type: 'error', text: err.message }));
+  }, [reload]);
+
+  function handleSaved(text) {
+    setShowForm(false);
+    setNotice({ type: 'success', text });
+    setReload(reload + 1);
+  }
+
+  async function handleDelete() {
+    try {
+      await api('/products/' + toDelete._id, { method: 'DELETE' });
+      setNotice({ type: 'success', text: toDelete.name + ' deleted.' });
+      setReload(reload + 1);
+    } catch (err) {
+      setNotice({ type: 'error', text: err.message });
+    }
+    setToDelete(null);
+  }
+
+  if (!products) {
+    return notice ? <Alert type={notice.type}>{notice.text}</Alert> : <Loading />;
+  }
+
+  return (
+    <div className="page">
+      <h1 className="page-title">Products</h1>
+
+      {notice && <Alert type={notice.type}>{notice.text}</Alert>}
+
+      <div className="card">
+        {products.length === 0 ? (
+          <EmptyState
+            message="No products yet. Add your first product to see its cost."
+            actionLabel="Add Product"
+            onAction={() => setShowForm(true)}
+          />
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Name</th><th>Quantity</th><th>Cost</th><th>Price</th><th></th></tr>
+              </thead>
+              <tbody>
+                {products.map((p) => (
+                  <tr key={p._id}>
+                    <td>{p.name}</td>
+                    <td>{p.stockQuantity}</td>
+                    <td>{formatPKR(p.costPerUnit)}</td>
+                    <td>{formatPKR(p.sellingPrice)}</td>
+                    <td className="actions">
+                      <Link to={'/products/' + p._id} className="btn-secondary btn-small">View</Link>
+                      <button className="btn-secondary btn-small" onClick={() => setToDelete(p)}>Delete</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {products.length > 0 && (
+        <button className="btn-primary add-btn" onClick={() => setShowForm(true)}>Add Product</button>
+      )}
+
+      {showForm && <ProductForm onClose={() => setShowForm(false)} onSaved={handleSaved} />}
+
+      {toDelete && (
+        <ConfirmDialog
+          message={'Delete ' + toDelete.name + '? This cannot be undone.'}
+          onConfirm={handleDelete}
+          onCancel={() => setToDelete(null)}
+        />
+      )}
+    </div>
+  );
+}

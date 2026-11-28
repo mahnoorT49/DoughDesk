@@ -1,17 +1,19 @@
 import { Link } from 'react-router-dom';
+import Logo from './Logo';
 
 // Brown panel on the left, form on the right. Used by Login and Register.
-export default function AuthLayout({ tagline, title, children }) {
+export default function AuthLayout({ tagline, text, title, children }) {
   return (
     <div className="auth-page">
       <div className="auth-left">
-        <div className="logo">DoughDesk</div>
+        <Logo />
         <h1 className="auth-tagline">{tagline}</h1>
+        <p className="auth-text">{text}</p>
       </div>
       <div className="auth-right">
         <div className="auth-box">
-          <Link to="/" className="btn-secondary btn-small">Back to Home</Link>
-          <h1 className="page-title" style={{ marginTop: 20 }}>{title}</h1>
+          <Link to="/" className="auth-back">Back to Home</Link>
+          <h1 className="page-title">{title}</h1>
           {children}
         </div>
       </div>
