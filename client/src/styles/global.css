@@ -415,6 +415,75 @@ td { padding: 7px 8px; border-bottom: 1px solid var(--heading); font-size: 16px;
 }
 .search-row input:focus { outline: 2px solid var(--brown); }
 
+/* ---------- Settings, profile and help (inspired by the sample designs) ---------- */
+.muted { opacity: 0.8; font-size: 16px; }
+
+.setting-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 14px 0; border-top: 1px solid var(--tan);
+}
+.setting-row strong { display: block; font-size: 18px; color: var(--heading); }
+
+.swatch-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.swatch { width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 2px solid var(--white); cursor: pointer; }
+.swatch.selected { outline: 2px solid var(--heading); outline-offset: 2px; }
+.hex-input, .settings-card select {
+  height: 40px; padding: 0 10px; font-size: 17px;
+  border: 1px solid var(--brown); border-radius: 4px; background: var(--white); color: var(--text);
+}
+.hex-input { width: 110px; text-transform: uppercase; }
+.settings-card label.inline { font-size: 17px; color: var(--heading); }
+.settings-card .field-label { display: block; font-size: 17px; color: var(--heading); margin-bottom: 6px; }
+
+.danger { border-color: rgba(196, 69, 80, 0.5); }
+.danger .card-title { color: var(--pink); }
+
+.profile-head { display: flex; align-items: center; gap: 18px; }
+.avatar {
+  width: 72px; height: 72px; flex: none; border-radius: 50%;
+  background: var(--peach); color: var(--heading);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-heading); font-size: 28px; font-weight: 700;
+}
+.profile-head .card-title { margin: 0 0 2px; font-size: 24px; }
+
+/* Help */
+.help-cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 24px; }
+.help-cat {
+  display: block; text-align: left; cursor: pointer; padding: 18px 20px;
+  border: 2px solid transparent; border-radius: 20px; color: var(--heading); font-family: var(--font-body);
+}
+.help-cat .cat-title { display: block; font-family: var(--font-heading); font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+.help-cat .cat-text { display: block; font-size: 16px; }
+.help-cat.peach { background: var(--peach); }
+.help-cat.tan { background: var(--tan); }
+.help-cat.blush { background: var(--blush); }
+.help-cat.active { border-color: var(--brown); }
+
+.article-row {
+  width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  text-align: left; background: none; border: none; border-bottom: 1px solid var(--tan);
+  padding: 14px 0; cursor: pointer; color: var(--text); font-family: var(--font-body);
+}
+.article-row strong { display: block; font-size: 18px; color: var(--heading); }
+.article-row .summary { display: block; font-size: 16px; }
+.article-row .chev { font-size: 26px; transition: transform 0.2s; }
+.article-row.open .chev { transform: rotate(90deg); }
+.article-body { margin: 0; padding: 4px 0 16px; border-bottom: 1px solid var(--tan); font-size: 17px; line-height: 1.5; }
+.help-contact { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+.help-contact h3 { margin: 0 0 4px; }
+.help-contact p { margin: 0; }
+
+/* Compact tables (Settings > Appearance > Table density) */
+html[data-density='compact'] td { padding-top: 3px; padding-bottom: 3px; }
+html[data-density='compact'] th { padding-top: 6px; padding-bottom: 6px; }
+html[data-density='compact'] .btn-small { height: 28px; font-size: 14px; }
+
+@media (max-width: 768px) {
+  .help-cats { grid-template-columns: 1fr; gap: 12px; }
+  .avatar { width: 56px; height: 56px; font-size: 22px; }
+}
+
 @media (max-width: 768px) {
   .page-title { min-width: 291px; }
   .breakdown-grid { grid-template-columns: 1fr; }

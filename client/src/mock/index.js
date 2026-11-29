@@ -74,7 +74,11 @@ export function mockApi(path, method, body) {
 
   if (area === 'auth') {
     if (id === 'me') return data.user;
-    if (id === 'password') return { message: 'Password changed' };
+    if (id === 'password') {
+      // Error case for testing: type "wrong" as the current password
+      if (body && body.currentPassword === 'wrong') throw new Error('Current password is incorrect');
+      return { message: 'Password changed' };
+    }    
     // Error case for testing: log in with password "wrong"
     if (id === 'login' && body && body.password === 'wrong') throw new Error('Wrong email or password');
     return { token: 'mock-token', user: data.user }; // login and register
@@ -216,6 +220,16 @@ export function mockApi(path, method, body) {
     return { query: q, results: [], failedStores: [], usingSamples: false };
   }
 
+  if (area === 'settings') {
+    if (id === 'export') return { exportedAt: new Date().toISOString(), materials, products, logs };
+    if (id === 'inventory') {
+      materials = [];
+      products = [];
+      logs = [];
+      return { message: 'All inventory data deleted' };
+    }
+    if (id === 'account') return { message: 'Account deleted' };
+  }
   // Settings gets its mock data when we build that page
   throw new Error('No mock data for ' + method + ' ' + path + ' yet');
 }
