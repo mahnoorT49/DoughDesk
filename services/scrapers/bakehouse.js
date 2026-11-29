@@ -1,6 +1,6 @@
-// scrapers/bakehouse.js
-const axios = require('axios');
-const { finalize, TIMEOUT_MS, HEADERS } = require('./helpers');
+// services/scrapers/bakehouse.js
+import axios from 'axios';
+import { finalize, TIMEOUT_MS, HEADERS } from './helpers.js';
 
 async function search(query) {
   const all = [];
@@ -30,4 +30,4 @@ async function search(query) {
   return finalize(all, query, 'Bake House');
 }
 
-module.exports = search;
+export default search;

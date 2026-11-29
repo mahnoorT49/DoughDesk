@@ -1,7 +1,7 @@
 // TyFoods (OpenCart). Search URL is /search?search=word
-const { makeStoreScraper } = require('./helpers');
+import { makeStoreScraper } from './helpers.js';
 
-module.exports = makeStoreScraper({
+export default makeStoreScraper({
   store: 'TyFoods',
   baseUrl: 'https://tyfoods.pk',
   searchUrl: (q) => `https://tyfoods.pk/search?tag=${q}`,

@@ -10,11 +10,4 @@ node scrapers/cli.js flour
 node scrapers/cli.js butter --store=TyFoods
 
 node scrapers/cli.js sugar --json
-
-
-
-
-Added costing function
-- calculateProductCost(product, materials) in utils/costing.js
-- handles unit conversion, missing materials, incompatible units and zero production quantity
-- add units_temp.js as a temporary convert() until Khadija's units.js is merged 
+ 

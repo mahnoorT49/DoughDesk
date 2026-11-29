@@ -1,7 +1,7 @@
-// Offline tests (no internet needed): node --test scrapers/
-const test = require('node:test');
-const assert = require('node:assert');
-const { parsePrice, cleanTitle, extractProducts, finalize } = require('./helpers');
+// Offline tests (no internet needed): npm test
+import test from 'node:test';
+import assert from 'node:assert';
+import { parsePrice, cleanTitle, extractProducts, finalize } from '../services/scrapers/helpers.js';
 
 test('parsePrice', () => {
   assert.strictEqual(parsePrice('Rs 1,050.00'), 1050);

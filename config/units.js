@@ -1,6 +1,6 @@
 let weight = {kg: 1, g: 1000, lb: 2.204623, oz: 35.273968};
 let volume = {l: 1, ml: 1000};
-let units = {unit: 1, dozen: 12};
+let units = {unit: 12, dozen: 1};
 
 export default function convert(value, from, to) {
 	if (from in weight && to in weight) {
