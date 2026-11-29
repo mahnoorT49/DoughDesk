@@ -8,9 +8,9 @@ const createProduct = async(req, res) => {
 			name: req.body.name,
 			stock: req.body.stock,
 			production: req.body.production,
-			labour_cost: req.body.labour_cost,
-			other_cost: req.body.other_cost,
-			selling_price: req.body.selling_price,
+			labourCost: req.body.labourCost,
+			otherCost: req.body.otherCost,
+			sellingPrice: req.body.sellingPrice,
 			recipe: req.body.recipe
 		});
 		await Product.create(newProduct);
