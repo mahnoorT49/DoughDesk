@@ -42,9 +42,9 @@ const readProductById = async(req, res) => {
 };
 
 //get by name
-const readProductByName = async(req, res) => {
+const readProductByNameUser = async(req, res) => {
 	try {
-		res.status(200).send(await Product.find({ name: req.query.name }));
+		res.status(200).send(await Product.find({ name: req.query.name, user: req.query.user }));
 	}
 	catch (err) {
 		res.status(400).json({message: err.message});
@@ -86,7 +86,7 @@ module.exports = {
 	createProduct,
 	readProduct,
 	readProductById,
-	readProductByName,
+	readProductByNameUser,
 	updateProduct,
 	deleteProduct
 };
