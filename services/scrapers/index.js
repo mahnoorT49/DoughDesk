@@ -1,14 +1,20 @@
-// scrapers/index.js - runs all stores at the same time.
+// services/scrapers/index.js - runs all stores at the same time.
 // One slow or broken store never stops the others (Promise.allSettled).
-const stores = [
-  { name: 'Sweet Supplies', search: require('./sweetSupplies') },
-  { name: 'Shamim Bake House', search: require('./shamimBakeHouse') },
-  { name: 'TyFoods', search: require('./tyFoods') },
-  { name: 'Bake House', search: require('./bakehouse') },
-  { name: 'Daraz', search: require('./daraz') },
+import sweetSupplies from './sweetSupplies.js';
+import shamimBakeHouse from './shamimBakeHouse.js';
+import tyFoods from './tyFoods.js';
+import bakehouse from './bakehouse.js';
+import daraz from './daraz.js';
+
+export const stores = [
+  { name: 'Sweet Supplies', search: sweetSupplies },
+  { name: 'Shamim Bake House', search: shamimBakeHouse },
+  { name: 'TyFoods', search: tyFoods },
+  { name: 'Bake House', search: bakehouse },
+  { name: 'Daraz', search: daraz },
 ];
 
-async function searchAll(query) {
+export async function searchAll(query) {
   const settled = await Promise.allSettled(stores.map((s) => s.search(query)));
   const results = [];
   const failedStores = [];
@@ -24,5 +30,4 @@ async function searchAll(query) {
   return { results, failedStores, errors };
 }
 
-module.exports = searchAll;
-module.exports.stores = stores;
+export default searchAll;

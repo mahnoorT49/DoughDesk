@@ -1,7 +1,7 @@
-// Usage:  node scrapers/cli.js flour          (all stores)
-//         node scrapers/cli.js flour --json   (raw JSON)
-//         node scrapers/cli.js flour --store=TyFoods
-const searchAll = require('./index');
+// Usage:  node services/scrapers/cli.js flour          (all stores)
+//         node services/scrapers/cli.js flour --json   (raw JSON)
+//         node services/scrapers/cli.js flour --store=TyFoods
+import searchAll, { stores } from './index.js';
 
 async function main() {
   const args = process.argv.slice(2);
@@ -9,14 +9,14 @@ async function main() {
   const onlyStore = (args.find((a) => a.startsWith('--store=')) || '').split('=')[1];
   const query = args.filter((a) => !a.startsWith('--')).join(' ').trim();
   if (!query) {
-    console.log('Please type something to search for. Example: node scrapers/cli.js flour');
+    console.log('Please type something to search for. Example: node services/scrapers/cli.js flour');
     process.exit(1);
   }
   const start = Date.now();
   let out;
   if (onlyStore) {
-    const s = searchAll.stores.find((x) => x.name.toLowerCase() === onlyStore.toLowerCase());
-    if (!s) return console.log('Unknown store. Options: ' + searchAll.stores.map((x) => x.name).join(', '));
+    const s = stores.find((x) => x.name.toLowerCase() === onlyStore.toLowerCase());
+    if (!s) return console.log('Unknown store. Options: ' + stores.map((x) => x.name).join(', '));
     try { out = { results: await s.search(query), failedStores: [], errors: {} }; }
     catch (e) { out = { results: [], failedStores: [s.name], errors: { [s.name]: e.message } }; }
   } else {

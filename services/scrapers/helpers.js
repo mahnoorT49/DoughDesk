@@ -1,7 +1,7 @@
-// scrapers/helpers.js
+// services/scrapers/helpers.js
 // Shared tools used by every store file. Node + axios + cheerio only.
-const axios = require('axios');
-const cheerio = require('cheerio');
+import axios from 'axios';
+import * as cheerio from 'cheerio';
 
 const TIMEOUT_MS = 8000; // every request gives up after 8 seconds
 const MAX_RESULTS = 10;  // max results kept per store
@@ -132,7 +132,7 @@ function makeStoreScraper(cfg) {
   };
 }
 
-module.exports = {
+export {
   makeStoreScraper, extractProducts, finalize, fetchHtml,
   parsePrice, absoluteUrl, cleanTitle, TIMEOUT_MS, HEADERS,
 };

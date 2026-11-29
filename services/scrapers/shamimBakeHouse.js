@@ -1,7 +1,7 @@
 // Shamim Bake House (WordPress + WooCommerce). Standard Woo search URL.
-const { makeStoreScraper } = require('./helpers');
+import { makeStoreScraper } from './helpers.js';
 
-module.exports = makeStoreScraper({
+export default makeStoreScraper({
   store: 'Shamim Bake House',
   baseUrl: 'https://www.shamimbakehouse.com',
   searchUrl: (q) => `https://www.shamimbakehouse.com/?s=${q}&post_type=product`,

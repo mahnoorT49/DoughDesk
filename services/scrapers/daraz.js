@@ -2,8 +2,8 @@
 // read the normal page. Its search page also has a JSON version (ajax=true)
 // which axios can read. Daraz may block some servers: then this store simply
 // fails and the other stores still work.
-const axios = require('axios');
-const { finalize, absoluteUrl, parsePrice, TIMEOUT_MS, HEADERS } = require('./helpers');
+import axios from 'axios';
+import { finalize, absoluteUrl, parsePrice, TIMEOUT_MS, HEADERS } from './helpers.js';
 
 async function search(query) {
   const res = await axios.get('https://www.daraz.pk/catalog/', {
@@ -23,4 +23,4 @@ async function search(query) {
   return finalize(items, query, 'Daraz');
 }
 
-module.exports = search;
+export default search;
