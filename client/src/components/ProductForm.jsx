@@ -10,7 +10,7 @@ import Field from './FormField';
 export default function ProductForm({ onClose, onSaved }) {
   const [materials, setMaterials] = useState(null);   // for the recipe dropdowns
   const [form, setForm] = useState({
-    name: '', productionQuantity: '', labourCost: 0, otherCosts: 0, sellingPrice: '',
+  name: '', productionQuantity: '', labourCost: 0, otherCosts: 0, profitPercentage: '',
   });
   // The recipe is a list of rows kept in state. "key" just identifies a row.
   const nextKey = useRef(1);
@@ -63,7 +63,7 @@ export default function ProductForm({ onClose, onSaved }) {
       productionQuantity: Number(form.productionQuantity),
       labourCost: Number(form.labourCost),
       otherCosts: Number(form.otherCosts),
-      sellingPrice: Number(form.sellingPrice),
+      profitPercentage: Number(form.profitPercentage),
       recipe: recipe.map((r) => ({ material: r.material, quantityUsed: Number(r.quantityUsed), unit: r.unit })),
     };
 
@@ -121,9 +121,9 @@ export default function ProductForm({ onClose, onSaved }) {
             value={form.otherCosts} onChange={change} />
         </Field>
 
-        <Field id="sellingPrice" label="Selling price (PKR):">
-          <input id="sellingPrice" name="sellingPrice" type="number" min="0" step="0.01" required
-            value={form.sellingPrice} onChange={change} />
+        <Field id="profitPercentage" label="Profit percentage:" suffix="%">
+          <input id="profitPercentage" name="profitPercentage" type="number" min="0" step="0.1" required
+            value={form.profitPercentage} onChange={change} />
         </Field>
 
         {/* Recipe: one row per material */}

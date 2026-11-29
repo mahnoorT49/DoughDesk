@@ -1,0 +1,145 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { api } from '../api';
+import { formatPKR, formatCostPerUnit } from '../utils/formatPKR';
+import Alert from '../components/Alert';
+import Loading from '../components/Loading';
+import EmptyState from '../components/EmptyState';
+import RecordProductionForm from '../components/RecordProductionForm';
+import AddStockForm from '../components/AddStockForm';
+
+// Log types are shown as friendlier words
+const typeLabel = { use: 'Used', produce: 'Produced', restock: 'Restocked' };
+
+export default function Inventory() {
+  const navigate = useNavigate();
+  const [data, setData] = useState(null);                  // { materials, products, logs }
+  const [notice, setNotice] = useState(null);              // { type: 'success' | 'error', text }
+  const [showProduction, setShowProduction] = useState(false);
+  const [stockFor, setStockFor] = useState(null);          // the material whose "Add Stock" form is open
+  const [reload, setReload] = useState(0);                 // bump to load the data again
+
+  useEffect(() => {
+    api('/inventory')
+      .then(setData)
+      .catch((err) => setNotice({ type: 'error', text: err.message }));
+  }, [reload]);
+
+  // Called by both forms after a success: close, show the message, reload
+  function handleDone(text) {
+    setShowProduction(false);
+    setStockFor(null);
+    setNotice({ type: 'success', text });
+    setReload(reload + 1);
+  }
+
+  if (!data) {
+    return notice ? <Alert type={notice.type}>{notice.text}</Alert> : <Loading />;
+  }
+
+  return (
+    <div className="page">
+      <h1 className="page-title">Inventory</h1>
+
+      {notice && <Alert type={notice.type}>{notice.text}</Alert>}
+
+      {/* Raw materials */}
+      <div className="card">
+        <h3 className="card-title">Raw Materials in Stock</h3>
+        {data.materials.length === 0 ? (
+          <EmptyState
+            message="No materials yet. Add a material first, then you can add stock to it here."
+            actionLabel="Go to Materials"
+            onAction={() => navigate('/materials')}
+          />
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Material</th><th>In Stock</th><th>Cost</th><th></th></tr>
+              </thead>
+              <tbody>
+                {data.materials.map((m) => (
+                  <tr key={m._id}>
+                    <td>{m.name}</td>
+                    <td>{m.stockQuantity} {m.unit}</td>
+                    {/* averageCost is calculated by the server */}
+                    <td>{formatCostPerUnit(m.averageCost, m.unit)}</td>
+                    <td className="actions">
+                      <button className="btn-secondary btn-small" onClick={() => setStockFor(m)}>Add Stock</button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Finished products */}
+      <div className="card">
+        <h3 className="card-title">Finished Products in Stock</h3>
+        {data.products.length === 0 ? (
+          <EmptyState
+            message="No products yet. Add a product to see its stock here."
+            actionLabel="Go to Products"
+            onAction={() => navigate('/products')}
+          />
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Product</th><th>In Stock</th><th>Cost</th><th>Price</th></tr>
+              </thead>
+              <tbody>
+                {data.products.map((p) => (
+                  <tr key={p._id}>
+                    <td>{p.name}</td>
+                    <td>{p.stockQuantity}</td>
+                    <td>{formatPKR(p.costPerUnit)}</td>
+                    <td>{formatPKR(p.sellingPrice)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      <div className="center-actions">
+        <button className="btn-primary" onClick={() => setShowProduction(true)}>Record Production</button>
+      </div>
+
+      {/* Recent activity */}
+      <div className="card">
+        <h3 className="card-title">Recent Activity</h3>
+        {data.logs.length === 0 ? (
+          <p className="empty-state">No activity yet. Add stock or record production to see it here.</p>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Time</th><th>Type</th><th>Item</th><th>Amount</th></tr></thead>
+              <tbody>
+                {data.logs.map((log, i) => (
+                  <tr key={i}>
+                    <td>{new Date(log.createdAt).toLocaleString()}</td>
+                    <td><span className="pill">{typeLabel[log.type] || log.type}</span></td>
+                    <td>{log.itemName}</td>
+                    <td>{log.quantity} {log.unit}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {showProduction && (
+        <RecordProductionForm products={data.products} onClose={() => setShowProduction(false)} onDone={handleDone} />
+      )}
+      {stockFor && (
+        <AddStockForm material={stockFor} onClose={() => setStockFor(null)} onDone={handleDone} />
+      )}
+    </div>
+  );
+}

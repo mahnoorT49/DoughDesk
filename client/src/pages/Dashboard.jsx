@@ -5,7 +5,7 @@ import Loading from '../components/Loading';
 import StatCard from '../components/StatCard';
 
 // Log types are shown as friendlier words
-const typeLabel = { use: 'Used', produce: 'Produced' };
+const typeLabel = { use: 'Used', produce: 'Produced', restock: 'Restocked' };
 
 export default function Dashboard() {
   const [data, setData] = useState(null);  // null until the server answers

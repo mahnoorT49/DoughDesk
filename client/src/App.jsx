@@ -9,6 +9,10 @@ import Landing from './pages/Landing';
 import Materials from './pages/Materials';
 import Products from './pages/Products';
 import ProductDetail from './pages/ProductDetail';
+import Inventory from './pages/Inventory';
+import Costing from './pages/Costing';
+import CostBreakdown from './pages/CostBreakdown';
+import Prices from './pages/Prices';
 
 export default function App() {
   return (
@@ -24,10 +28,10 @@ export default function App() {
         <Route path="/materials" element={<Materials />} />
         <Route path="/products" element={<Products />} />
         <Route path="/products/:id" element={<ProductDetail />} />
-        <Route path="/inventory" element={<Placeholder title="Inventory" />} />
-        <Route path="/costing" element={<Placeholder title="Costing" />} />
-        <Route path="/costing/:id" element={<Placeholder title="Cost breakdown" />} />
-        <Route path="/prices" element={<Placeholder title="Price comparison" />} />
+        <Route path="/inventory" element={<Inventory />} />
+        <Route path="/costing" element={<Costing />} />
+        <Route path="/costing/:id" element={<CostBreakdown />} />
+        <Route path="/prices" element={<Prices />} />
         <Route path="/profile" element={<Placeholder title="Profile" />} />
         <Route path="/settings" element={<Placeholder title="Settings" />} />
         <Route path="/help" element={<Placeholder title="Help" />} />

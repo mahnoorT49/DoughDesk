@@ -37,6 +37,7 @@ export default function ProductDetail() {
           <dt>Labour cost</dt><dd>{formatPKR(product.labourCost)}</dd>
           <dt>Other costs</dt><dd>{formatPKR(product.otherCosts)}</dd>
           <dt>Cost per unit</dt><dd>{formatPKR(product.costPerUnit)}</dd>
+          <dt>Profit percentage</dt><dd>{product.profitPercentage}%</dd>
           <dt>Selling price</dt><dd>{formatPKR(product.sellingPrice)}</dd>
         </dl>
       </div>

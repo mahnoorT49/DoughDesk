@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { formatPKR } from '../utils/formatPKR';
+import { formatCostPerUnit } from '../utils/formatPKR';
 import Alert from '../components/Alert';
 import Loading from '../components/Loading';
 import EmptyState from '../components/EmptyState';
@@ -60,17 +60,14 @@ export default function Materials() {
           <div className="table-wrap">
             <table>
               <thead>
-                <tr>
-                  <th>Name</th><th>Unit</th><th>Price</th><th>Quantity</th><th>In Stock</th><th></th>
-                </tr>
+                <tr><th>Name</th><th>Unit</th><th>Cost</th><th>In Stock</th><th></th></tr>
               </thead>
               <tbody>
                 {materials.map((m) => (
                   <tr key={m._id}>
                     <td>{m.name}</td>
                     <td>{m.unit}</td>
-                    <td>{formatPKR(m.price)}</td>
-                    <td>{m.purchaseQuantity}</td>
+                    <td>{formatCostPerUnit(m.averageCost, m.unit)}</td>
                     <td>{m.stockQuantity}</td>
                     <td className="actions">
                       <button className="btn-secondary btn-small" onClick={() => setToDelete(m)}>Delete</button>
