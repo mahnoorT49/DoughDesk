@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 
 //schema
 const material = new mongoose.Schema({
-	user: {type: mongoose.Schema.Types.ObjectId, ref: 'User'},
+	user: {type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true},
 	type: {type: String, enum: ['use', 'produce'], required: true},
 	material: {type: mongoose.Schema.Types.ObjectId, ref: 'Material'},
 	product: {type: mongoose.Schema.Types.ObjectId, ref: 'Product'},

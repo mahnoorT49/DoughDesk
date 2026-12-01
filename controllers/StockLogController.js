@@ -3,6 +3,12 @@ import StockLog from '../models/StockLog.js';
 //create
 const createStockLog = async(req, res) => {
 	try {
+		if ((req.body.type == 'use' && !req.body.material) ||
+		(req.body.type == 'produce' && !req.body.product)) {
+			let e = new Error('Bad Request');
+			e.status = 400;
+			throw e;
+		}
 		let newStockLog = new StockLog({
 			user: req.body.user,
 			type: req.body.type,
@@ -17,17 +23,27 @@ const createStockLog = async(req, res) => {
 		res.status(201).json(newStockLog);
 	}
 	catch (err) {
-		res.status(500).json({message: err.message});
+		res.status(err.status || 500).json({message: err.message || 'Server Error'});
 	}
 };
 
 //read
 const readStockLog = async(req, res) => {
 	try {
-		res.status(200).send(await StockLog.find());
+		res.status(200).send(await StockLog.find({ user: req.query.user }));
 	}
 	catch (err) {
-		res.status(500).json({message: err.message});
+		res.status(err.status || 500).json({message: err.message || 'Server Error'});
+	}
+};
+
+//get by type
+const readStockLogByType = async(req, res) => {
+	try {
+		res.status(200).send(await StockLog.find({ user: req.query.user, type: req.query.type }));
+	}
+	catch (err) {
+		res.status(err.status || 400).json({message: err.message || 'Bad Request'});
 	}
 };
 
@@ -37,45 +53,68 @@ const readStockLogById = async(req, res) => {
 		res.status(200).send(await StockLog.findById(req.query.id));
 	}
 	catch (err) {
-		res.status(400).json({message: err.message});
+		res.status(err.status || 400).json({message: err.message || 'Bad Request'});
 	}
 };
 
 //update
 const updateStockLog = async(req, res) => {
 	try {
-		let is = await StockLog.exists({_id: req.query._id});
+		let is = await StockLog.exists({ name: req.query.name, material: req.query.material, product: req.query.product });
 		if (!is) {
-			throw new Error('Not found');
+			let e = new Error('Not found');
+			e.status = 404;
+			throw e;
 		}
-		await StockLog.findByIdAndUpdate(req.query.id, req.body);
+		await StockLog.findOneAndUpdate({ name: req.query.name, material: req.query.material, product: req.query.product }, {$set: req.body});
 		res.status(201).json({message: 'StockLog updated'});
 	}
 	catch(err) {
-		res.status(400).json({message: err.message});
+		res.status(err.status || 400).json({message: err.message || 'Bad Request'});
 	}
 };
 
 //delete
 const deleteStockLog = async(req, res) => {
 	try {
-		let is = await StockLog.exists({_id: req.query._id});
+		let is = await StockLog.exists({ name: req.query.name, material: req.query.material, product: req.query.product });
 		if (!is) {
-			throw new Error('Not found');
+			let e = new Error('Not found');
+			e.status = 404;
+			throw e;
 		}
-		await StockLog.findByIdAndDelete(req.query._id);
+		await StockLog.findOneAndDelete({ name: req.query.name, material: req.query.material, product: req.query.product });
 		res.status(200).json({message: 'StockLog removed'});
 	}
 	catch(err) {
-		res.status(400).json({message: err.message});
+		res.status(err.status || 400).json({message: err.message || 'Bad Request'});
+	}
+};
+
+//delete all logs of a user
+const deleteAllStockLogs = async(req, res) => {
+	try {
+		let is = await StockLog.exists({ user: req.query.user });
+		if (!is) {
+			let e = new Error('Not found');
+			e.status = 404;
+			throw e;
+		}
+		await StockLog.remove({ user: req.query.user });
+		res.status(200).json({message: 'StockLog removed'});
+	}
+	catch(err) {
+		res.status(err.status || 500).json({message: err.message || 'Server Error'});
 	}
 };
 
 //exports
-module.exports = {
+export default {
 	createStockLog,
 	readStockLog,
+	readStockLogByType,
 	readStockLogById,
 	updateStockLog,
-	deleteStockLog
+	deleteStockLog,
+	deleteAllStockLogs
 };

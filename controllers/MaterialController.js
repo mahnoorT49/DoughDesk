@@ -16,76 +16,87 @@ const createMaterial = async(req, res) => {
 		res.status(201).json(newMaterial);
 	}
 	catch (err) {
-		res.status(500).json({message: err.message});
+		res.status(err.status || 500).json({message: err.message || 'Server Error'});
 	}
 };
 
-//read
+//get all
 const readMaterial = async(req, res) => {
 	try {
-		res.status(200).send(await Material.find());
+		res.status(200).send(await Material.find({ user: req.query.user }));
 	}
 	catch (err) {
-		res.status(500).json({message: err.message});
-	}
-};
-
-//get by id
-const readMaterialById = async(req, res) => {
-	try {
-		res.status(200).send(await Material.findById(req.query.id));
-	}
-	catch (err) {
-		res.status(400).json({message: err.message});
+		res.status(err.status || 400).json({message: err.message || 'Bad Request'});
 	}
 };
 
 //get by name
-const readMaterialByNameUser = async(req, res) => {
+const readMaterialByName = async(req, res) => {
 	try {
 		res.status(200).send(await Material.find({ name: req.query.name, user: req.query.user }));
 	}
 	catch (err) {
-		res.status(400).json({message: err.message});
+		res.status(err.status || 400).json({message: err.message || 'Bad Request'});
 	}
 };
 
 //update
 const updateMaterial = async(req, res) => {
 	try {
-		let is = await Material.exists({_id: req.query._id});
+		let is = await Material.exists({ name: req.query.name, user: req.query.user });
 		if (!is) {
-			throw new Error('Not found');
+			let e = new Error('Not found');
+			e.status = 404;
+			throw e;
 		}
-		await Material.findByIdAndUpdate(req.query.id, req.body);
+		await Material.findOneAndUpdate({ name: req.query.name, user: req.query.user }, {$set: req.body});
 		res.status(201).json({message: 'Material updated'});
 	}
 	catch(err) {
-		res.status(400).json({message: err.message});
+		res.status(err.status || 400).json({message: err.message || 'Bad Request'});
 	}
 };
 
 //delete
 const deleteMaterial = async(req, res) => {
 	try {
-		let is = await Material.exists({_id: req.query._id});
+		let is = await Material.exists({ name: req.query.name, user: req.query.user });
 		if (!is) {
-			throw new Error('Not found');
+			let e = new Error('Not found');
+			e.status = 404;
+			throw e;
 		}
-		await Material.findByIdAndDelete(req.query._id);
+		await Material.findOneAndDelete({ name: req.query.name, user: req.query.user });
 		res.status(200).json({message: 'Material removed'});
 	}
 	catch(err) {
-		res.status(400).json({message: err.message});
+		res.status(err.status || 400).json({message: err.message || 'Bad Request'});
+	}
+};
+
+//delete all materials of a user
+const deleteAllMaterials = async(req, res) => {
+	try {
+		let is = await Material.exists({ user: req.query.user });
+		if (!is) {
+			let e = new Error('Not found');
+			e.status = 404;
+			throw e;
+		}
+		await Material.remove({ user: req.query.user });
+		res.status(200).json({message: 'Material removed'});
+	}
+	catch(err) {
+		res.status(err.status || 500).json({message: err.message || 'Server Error'});
 	}
 };
 
 //exports
-module.exports = {
+export default {
 	createMaterial,
 	readMaterial,
-	readMaterialById,
-	readMaterialByNameUser,
+	readMaterialByName,
 	updateMaterial,
-	deleteMaterial
+	deleteMaterial,
+	deleteAllMaterials
 };

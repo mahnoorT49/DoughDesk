@@ -1,17 +1,15 @@
 import mongoose from 'mongoose';
 
 //item in recipe
-class item {
-	constructor(ObjectId, quantity, unit) {
-		this.ObjectId = ObjectId;
-		this.quantity = quantity;
-		this.unit = unit;
-	}
-}
+let item = new mongoose.Schema({
+	material: {type: mongoose.Schema.Types.ObjectId, ref: 'Material'},
+	quantity: {type: Number, min: 0},
+	unit: {type: String}
+});
 
 //schema
 const product = new mongoose.Schema({
-	user: {type: mongoose.Schema.Types.ObjectId, ref: 'User', unique: false},
+	user: {type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, unique: false},
 	name: {type: String, required: true, unique: false},
 	stock: {type: Number, min: 0},
 	production: {type: Number, min: 0},
