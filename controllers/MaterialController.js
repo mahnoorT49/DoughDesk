@@ -21,6 +21,16 @@ const createMaterial = async(req, res) => {
 };
 
 //get all
+const getMaterial = async(req, res) => {
+	try {
+		return (await Material.find({ user: req.query.user }));
+	}
+	catch (err) {
+		throw err;
+	}
+};
+
+//read all
 const readMaterial = async(req, res) => {
 	try {
 		res.status(200).send(await Material.find({ user: req.query.user }));
@@ -94,6 +104,7 @@ const deleteAllMaterials = async(req, res) => {
 //exports
 export default {
 	createMaterial,
+	getMaterial,
 	readMaterial,
 	readMaterialByName,
 	updateMaterial,

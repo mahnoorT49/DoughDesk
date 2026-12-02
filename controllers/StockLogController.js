@@ -27,6 +27,19 @@ const createStockLog = async(req, res) => {
 	}
 };
 
+//get all
+const getStockLog = async(req, res) => {
+	try {
+		return (await StockLog.find({ user: req.query.user })
+		.sort({ updatedAt: -1 })
+		.populate('material')
+		.populate('product'));
+	}
+	catch (err) {
+		throw err;
+	}
+};
+
 //read
 const readStockLog = async(req, res) => {
 	try {
@@ -111,6 +124,7 @@ const deleteAllStockLogs = async(req, res) => {
 //exports
 export default {
 	createStockLog,
+	getStockLog,
 	readStockLog,
 	readStockLogByType,
 	readStockLogById,

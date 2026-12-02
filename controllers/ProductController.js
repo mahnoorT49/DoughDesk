@@ -22,6 +22,16 @@ const createProduct = async(req, res) => {
 };
 
 //get all
+const getProduct = async(req, res) => {
+	try {
+		return (await Product.find({ user: req.query.user }));
+	}
+	catch (err) {
+		throw err;
+	}
+};
+
+//read all
 const readProduct = async(req, res) => {
 	try {
 		res.status(200).send(await Product.find({ user: req.query.user }));
@@ -95,6 +105,7 @@ const deleteAllProducts = async(req, res) => {
 //exports
 export default {
 	createProduct,
+	getProduct,
 	readProduct,
 	readProductByName,
 	updateProduct,
