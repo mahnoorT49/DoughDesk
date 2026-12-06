@@ -1,10 +1,14 @@
 import {Router} from 'express';
-import {readMaterial, deleteAllMaterials} from '../controllers/MaterialController.js'
-import {readProduct, deleteAllProducts} from '../controllers/ProductController.js'
-import {readStockLog, deleteAllStockLogs} from '../controllers/StockLogController.js'
-import {deleteUser} from '../controllers/UserController.js'
+import {readMaterial, deleteAllMaterials} from '../controllers/MaterialController.js';
+import {readProduct, deleteAllProducts} from '../controllers/ProductController.js';
+import {readStockLog, deleteAllStockLogs} from '../controllers/StockLogController.js';
+import {deleteUser} from '../controllers/UserController.js';
+import reqAuth from '../config/auth_handler.js';
 
 const SettingsRoutes = Router();
+SettingsRoutes.use('/export', reqAuth);
+SettingsRoutes.use('/inventory', reqAuth);
+SettingsRoutes.use('/account', reqAuth);
 
 SettingsRoutes.get('/export', (req, res) => {
 	try {

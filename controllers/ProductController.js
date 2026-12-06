@@ -56,9 +56,7 @@ const updateProduct = async(req, res) => {
 	try {
 		let is = await Product.exists({ name: req.query.name, user: req.query.user });
 		if (!is) {
-			let e = new Error('Not found');
-			e.status = 404;
-			throw e;
+			res.status(404).send({message: 'Not Found'});
 		}
 		await Product.findOneAndUpdate({ name: req.query.name, user: req.query.user }, {$set: req.body});
 		res.status(201).json({message: 'Product updated'});
@@ -73,9 +71,7 @@ const deleteProduct = async(req, res) => {
 	try {
 		let is = await Product.exists({ name: req.query.name, user: req.query.user });
 		if (!is) {
-			let e = new Error('Not found');
-			e.status = 404;
-			throw e;
+			res.status(404).send({message: 'Not Found'});
 		}
 		await Product.findOneAndDelete({ name: req.query.name, user: req.query.user });
 		res.status(200).json({message: 'Product removed'});
@@ -89,11 +85,6 @@ const deleteProduct = async(req, res) => {
 const deleteAllProducts = async(req, res) => {
 	try {
 		let is = await Product.exists({ user: req.query.user });
-		if (!is) {
-			let e = new Error('Not found');
-			e.status = 404;
-			throw e;
-		}
 		await Product.remove({ user: req.query.user });
 		res.status(200).json({message: 'Product removed'});
 	}

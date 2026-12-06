@@ -1,27 +1,29 @@
 import {Router} from 'express';
-import ProductController from '../controllers/ProductController.js'
+import ProductController from '../controllers/ProductController.js';
+import reqAuth from '../config/auth_handler.js';
 
 const ProductRoutes = Router();
+ProductRoutes.use('/', reqAuth);
 
 ProductRoutes.get('/', (req, res) => {
 	if (req.query.name) {
-		readProductByName(req, res);
+		ProductController.readProductByName(req, res);
 	}
 	else {
-		readProduct(req, res);
+		ProductController.readProduct(req, res);
 	}
 });
 
 ProductRoutes.post('/', (req, res) => {
-	createProduct(req, res);
+	ProductController.createProduct(req, res);
 });
 
 ProductRoutes.put('/', (req, res) => {
-	updateProduct(req, res);
+	ProductController.updateProduct(req, res);
 });
 
 ProductRoutes.delete('/', (req, res) => {
-	deleteProduct(req, res);
+	ProductController.deleteProduct(req, res);
 });
 
 

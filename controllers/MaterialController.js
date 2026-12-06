@@ -55,9 +55,7 @@ const updateMaterial = async(req, res) => {
 	try {
 		let is = await Material.exists({ name: req.query.name, user: req.query.user });
 		if (!is) {
-			let e = new Error('Not found');
-			e.status = 404;
-			throw e;
+			res.status(404).send({message: 'Not Found'});
 		}
 		await Material.findOneAndUpdate({ name: req.query.name, user: req.query.user }, {$set: req.body});
 		res.status(201).json({message: 'Material updated'});
@@ -72,9 +70,7 @@ const deleteMaterial = async(req, res) => {
 	try {
 		let is = await Material.exists({ name: req.query.name, user: req.query.user });
 		if (!is) {
-			let e = new Error('Not found');
-			e.status = 404;
-			throw e;
+			res.status(404).send({message: 'Not Found'});
 		}
 		await Material.findOneAndDelete({ name: req.query.name, user: req.query.user });
 		res.status(200).json({message: 'Material removed'});
@@ -88,11 +84,6 @@ const deleteMaterial = async(req, res) => {
 const deleteAllMaterials = async(req, res) => {
 	try {
 		let is = await Material.exists({ user: req.query.user });
-		if (!is) {
-			let e = new Error('Not found');
-			e.status = 404;
-			throw e;
-		}
 		await Material.remove({ user: req.query.user });
 		res.status(200).json({message: 'Material removed'});
 	}

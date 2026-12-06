@@ -5,9 +5,7 @@ const createStockLog = async(req, res) => {
 	try {
 		if ((req.body.type == 'use' && !req.body.material) ||
 		(req.body.type == 'produce' && !req.body.product)) {
-			let e = new Error('Bad Request');
-			e.status = 400;
-			throw e;
+			res.status(400).send({message: 'Bad Request'});
 		}
 		let newStockLog = new StockLog({
 			user: req.body.user,
@@ -75,9 +73,7 @@ const updateStockLog = async(req, res) => {
 	try {
 		let is = await StockLog.exists({ name: req.query.name, material: req.query.material, product: req.query.product });
 		if (!is) {
-			let e = new Error('Not found');
-			e.status = 404;
-			throw e;
+			res.status(404).send({message: 'Not Found'});
 		}
 		await StockLog.findOneAndUpdate({ name: req.query.name, material: req.query.material, product: req.query.product }, {$set: req.body});
 		res.status(201).json({message: 'StockLog updated'});
@@ -92,9 +88,7 @@ const deleteStockLog = async(req, res) => {
 	try {
 		let is = await StockLog.exists({ name: req.query.name, material: req.query.material, product: req.query.product });
 		if (!is) {
-			let e = new Error('Not found');
-			e.status = 404;
-			throw e;
+			res.status(404).send({message: 'Not Found'});
 		}
 		await StockLog.findOneAndDelete({ name: req.query.name, material: req.query.material, product: req.query.product });
 		res.status(200).json({message: 'StockLog removed'});
@@ -108,11 +102,6 @@ const deleteStockLog = async(req, res) => {
 const deleteAllStockLogs = async(req, res) => {
 	try {
 		let is = await StockLog.exists({ user: req.query.user });
-		if (!is) {
-			let e = new Error('Not found');
-			e.status = 404;
-			throw e;
-		}
 		await StockLog.remove({ user: req.query.user });
 		res.status(200).json({message: 'StockLog removed'});
 	}
