@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 //schema
-const material = new mongoose.Schema({
+const stocklog = new mongoose.Schema({
 	user: {type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true},
 	type: {type: String, enum: ['use', 'produce'], required: true},
 	material: {type: mongoose.Schema.Types.ObjectId, ref: 'Material'},
@@ -12,5 +12,5 @@ const material = new mongoose.Schema({
 	note: {type: String}
 }, { timestamps: true });
 
-const Material = mongoose.model('Material', material);
-export default Material;
+const StockLog = mongoose.model('StockLog', stocklog);
+export default StockLog;
