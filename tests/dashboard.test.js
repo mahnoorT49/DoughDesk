@@ -2,7 +2,7 @@
 // Needs: npm install express mongoose jsonwebtoken   (no database, no internet)
 // The real route, controller, login check and models are used.
 // Only the database queries (find / countDocuments) are replaced with fake data.
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import jsonwebtoken from 'jsonwebtoken';
@@ -16,11 +16,17 @@ import DashboardRoutes from '../routes/dashboard.js';
 
 // ---------- helpers ----------
 
+// every server started by a test is closed at the end, even if a test fails,
+// so the test run always finishes by itself
+const servers = [];
+after(() => servers.forEach((server) => { server.closeAllConnections(); server.close(); }));
+
 // Start the real route on a free port. Returns the address and a stop function.
 async function startServer() {
 	const app = express();
 	app.use('/api/dashboard', DashboardRoutes);
 	const server = app.listen(0);
+	servers.push(server);
 	await new Promise((resolve) => server.once('listening', resolve));
 	return { url: 'http://localhost:' + server.address().port + '/api/dashboard', stop: () => server.close() };
 }
@@ -87,10 +93,10 @@ test('GET /api/dashboard: new user gets zeros and empty lists', async () => {
 test('GET /api/dashboard: the prototype screen (Sugar low, Butter out, 2 products, 2 logs)', async () => {
 	const used = fakeDatabase({
 		materials: [
-			{ _id: 'm1', name: 'Butter', unit: 'kg', stock: 0, lowStockLevel: 2 },
-			{ _id: 'm2', name: 'Flour', unit: 'kg', stock: 20, lowStockLevel: 5 },
-			{ _id: 'm3', name: 'Sugar', unit: 'kg', stock: 3, lowStockLevel: 5 },
-			{ _id: 'm4', name: 'Eggs', unit: 'piece', stock: 12 }          // no alert level set
+			{ _id: 'm1', name: 'Butter', unit: 'kg', stockQuantity: 0, lowStockLevel: 2 },
+			{ _id: 'm2', name: 'Flour', unit: 'kg', stockQuantity: 20, lowStockLevel: 5 },
+			{ _id: 'm3', name: 'Sugar', unit: 'kg', stockQuantity: 3, lowStockLevel: 5 },
+			{ _id: 'm4', name: 'Eggs', unit: 'piece', stockQuantity: 12 }          // no alert level set
 		],
 		productCount: 2,
 		logs: [
@@ -125,9 +131,9 @@ test('GET /api/dashboard: the prototype screen (Sugar low, Butter out, 2 product
 test('GET /api/dashboard: stock exactly at the alert level is low, never in both lists', async () => {
 	fakeDatabase({
 		materials: [
-			{ _id: 'a', name: 'Salt', unit: 'kg', stock: 5, lowStockLevel: 5 },
+			{ _id: 'a', name: 'Salt', unit: 'kg', stockQuantity: 5, lowStockLevel: 5 },
 			{ _id: 'b', name: 'Yeast', unit: 'g' },                         // stock never set = out of stock
-			{ _id: 'c', name: 'Oil', unit: 'litre', stock: 2, lowStockLevel: 0 } // alert 0 = no alert
+			{ _id: 'c', name: 'Oil', unit: 'litre', stockQuantity: 2, lowStockLevel: 0 } // alert 0 = no alert
 		]
 	});
 	const s = await startServer();
