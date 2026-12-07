@@ -78,13 +78,19 @@ export function calculateProductCost(product, materials) {
       continue;
     }
 
-    // Cost per unit of the material = price / purchaseQuantity.
-    const purchaseQuantity = num(material.purchaseQuantity);
-    if (purchaseQuantity <= 0) {
-      warnings.push(`${material.name}: purchase quantity is missing, so it was left out of the cost`);
-      continue;
+    // Cost per unit of the material: the weighted average cost kept by restocking.
+    // Materials without one (typed-in rows, old records) use price / purchaseQuantity.
+    let costPerMaterialUnit;
+    if (material.averageCost !== undefined && material.averageCost !== null) {
+      costPerMaterialUnit = num(material.averageCost);
+    } else {
+      const purchaseQuantity = num(material.purchaseQuantity);
+      if (purchaseQuantity <= 0) {
+        warnings.push(`${material.name}: purchase quantity is missing, so it was left out of the cost`);
+        continue;
+      }
+      costPerMaterialUnit = num(material.price) / purchaseQuantity;
     }
-    const costPerMaterialUnit = num(material.price) / purchaseQuantity;
 
     // Convert the recipe quantity into the material's own unit before costing.
     const converted = safeConvert(item.quantityUsed, item.unit, material.unit);
