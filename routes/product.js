@@ -6,24 +6,23 @@ const ProductRoutes = Router();
 ProductRoutes.use('/', reqAuth);
 
 ProductRoutes.get('/', (req, res) => {
-	if (req.query.name) {
-		ProductController.readProductByName(req, res);
-	}
-	else {
-		ProductController.readProduct(req, res);
-	}
+	ProductController.readProducts(req, res);
+});
+
+ProductRoutes.get('/:id', (req, res) => {
+	ProductController.readProduct(req, res);
 });
 
 ProductRoutes.post('/', (req, res) => {
 	ProductController.createProduct(req, res);
 });
 
-ProductRoutes.put('/', (req, res) => {
+ProductRoutes.put('/:id', (req, res) => {
 	ProductController.updateProduct(req, res);
 });
 
-ProductRoutes.delete('/', (req, res) => {
+ProductRoutes.delete('/:id', (req, res) => {
 	ProductController.deleteProduct(req, res);
 });
 
-
+export default ProductRoutes;
