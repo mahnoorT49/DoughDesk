@@ -1,34 +1,34 @@
 import {Router} from 'express';
-import {readMaterial, updateMaterial} from '../controllers/MaterialController.js';
-import {readProduct, deleteAllProducts} from '../controllers/ProductController.js';
-import {readStockLog, deleteAllStockLogs} from '../controllers/StockLogController.js';
+import InventoryController from '../controllers/InventoryController.js';
+import MaterialController from '../controllers/MaterialController.js';
 import reqAuth from '../config/auth_handler.js';
 
 const InventoryRoutes = Router();
 InventoryRoutes.use('/', reqAuth);
-InventoryRoutes.use('/use', reqAuth);
-InventoryRoutes.use('/produce', reqAuth);
 
+// the whole Inventory page: materials, products and recent activity
 InventoryRoutes.get('/', (req, res) => {
-	try {
-		let info = {
-			materials: getMaterial(req, res);
-			products: getProduct(req, res);
-			stockLog: getStockLog(req, res);
-		}
-		res.status(200).json(info);
-	}
-	catch (err) {
-		res.status(err.status || 500).json({message: err.message || 'Server Error'});
-	}
+	InventoryController.readInventory(req, res);
 });
 
+// "Add Stock" button on a material
+InventoryRoutes.post('/restock', (req, res) => {
+	MaterialController.restockMaterial(req, res);
+});
+
+// take some of a material out of stock (used outside a recipe, spilled...)
 InventoryRoutes.post('/use', (req, res) => {
-	updateMaterial(req, res);
+	InventoryController.useMaterial(req, res);
 });
 
+// take sold products out of stock
+InventoryRoutes.post('/sell', (req, res) => {
+	InventoryController.sellProduct(req, res);
+});
+
+// "Record Production" button
 InventoryRoutes.post('/produce', (req, res) => {
-	updateProduct(req, res);
+	InventoryController.produceProduct(req, res);
 });
 
-
+export default InventoryRoutes;

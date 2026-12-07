@@ -31,9 +31,9 @@ const readDashboard = async (req, res) => {
 			}
 		}
 
-		// recent activity: "use" logs have a material, "produce" logs have a product
+		// recent activity: "use" and "restock" logs have a material, "produce" logs have a product
 		const recentLogs = logs.map((log) => {
-			const item = log.type === 'use' ? log.material : log.product;
+			const item = log.material || log.product;
 			return {
 				_id: log._id,
 				type: log.type,

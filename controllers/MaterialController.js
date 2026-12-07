@@ -149,7 +149,7 @@ const restockMaterial = async (req, res) => {
 		const added = quantity * SIZE[body.unit] / SIZE[material.unit];
 
 		material.averageCost = weightedAverage(material.stockQuantity, material.averageCost || 0, added, cost);
-		material.stockQuantity = material.stockQuantity + added;
+		material.stockQuantity = Math.round((material.stockQuantity + added) * 1000) / 1000;
 		await material.save();
 
 		const log = await StockLog.create({
