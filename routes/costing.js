@@ -1,12 +1,11 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/auth.js';
-import { readCosting, readCostingByProduct, calculateCosting } from '../controllers/CostingController.js';
+import reqAuth from '../config/auth_handler.js';
+import { getCostingList, getCostingBreakdown } from '../utils/costingHandler.js';
 
-const router = Router();
-router.use(requireAuth);
+const CostingRoutes = Router();
+CostingRoutes.use('/', reqAuth);
 
-router.get('/', readCosting);
-router.post('/calculate', calculateCosting);   // must stay above '/:productId'
-router.get('/:productId', readCostingByProduct);
+CostingRoutes.get('/', getCostingList);
+CostingRoutes.get('/:idOrName', getCostingBreakdown);
 
-export default router;
+export default CostingRoutes;
