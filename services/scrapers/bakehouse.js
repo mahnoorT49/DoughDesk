@@ -1,33 +1,29 @@
 // services/scrapers/bakehouse.js
-import axios from 'axios';
-import { finalize, TIMEOUT_MS, HEADERS } from './helpers.js';
+// Uses Shopify's predictive search JSON endpoint (1 fast request instead of paging /products.json).
+import { httpClient, finalize, absoluteUrl, parsePrice, TIMEOUT_MS, HEADERS } from './helpers.js';
 
 async function search(query) {
-  const all = [];
-  let page = 1;
-  while (page <= 10) {
-    const url = `https://bakehouse.pk/products.json?limit=250&page=${page}`;
-    const res = await axios.get(url, {
-      timeout: TIMEOUT_MS,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
-      headers: HEADERS,
-    });
-    const products = res.data.products || [];
-    if (products.length === 0) break;
-    for (const p of products) {
-      const variant = p.variants && p.variants[0];
-      if (!variant) continue;
-      const price = parseFloat(variant.price);
-      if (isNaN(price)) continue;
-      all.push({
-        title: String(p.title || '').trim(),
-        price,
-        link: `https://bakehouse.pk/products/${p.handle}`,
-      });
-    }
-    page++;
-  }
-  return finalize(all, query, 'Bake House');
+	const res = await httpClient.get('https://bakehouse.pk/search/suggest.json', {
+		params: {
+			q: query,
+			'resources[type]': 'product',
+			'resources[limit]': 10,
+		},
+		timeout: TIMEOUT_MS,
+		signal: AbortSignal.timeout(TIMEOUT_MS),
+		headers: { ...HEADERS, Accept: 'application/json' },
+	});
+
+	const products = res.data?.resources?.results?.products || [];
+	const items = products
+		.map((p) => ({
+			title: String(p.title || '').trim(),
+			price: parsePrice(p.price),
+			link: absoluteUrl(p.url, 'https://bakehouse.pk'),
+		}))
+		.filter((it) => it.title && !isNaN(it.price));
+
+	return finalize(items, query, 'Bake House');
 }
 
 export default search;

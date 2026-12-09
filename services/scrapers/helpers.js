@@ -1,10 +1,17 @@
 // services/scrapers/helpers.js
 // Shared tools used by every store file. Node + axios + cheerio only.
+import http from 'node:http';
+import https from 'node:https';
 import axios from 'axios';
 import * as cheerio from 'cheerio';
 
-const TIMEOUT_MS = 8000; // every request gives up after 8 seconds
+const TIMEOUT_MS = 4000; // cap slow stores at 4 seconds
 const MAX_RESULTS = 10;  // max results kept per store
+
+const httpClient = axios.create({
+  httpAgent: new http.Agent({ keepAlive: true }),
+  httpsAgent: new https.Agent({ keepAlive: true }),
+});
 
 const HEADERS = {
   'User-Agent':
@@ -54,7 +61,7 @@ function cleanTitle(raw) {
 
 // Download a page as text. Timeout is enforced twice (axios + AbortSignal).
 async function fetchHtml(url, extra = {}) {
-  const res = await axios.get(url, {
+  const res = await httpClient.get(url, {
     timeout: TIMEOUT_MS,
     signal: AbortSignal.timeout(TIMEOUT_MS),
     headers: HEADERS,
@@ -133,6 +140,6 @@ function makeStoreScraper(cfg) {
 }
 
 export {
-  makeStoreScraper, extractProducts, finalize, fetchHtml,
+  makeStoreScraper, extractProducts, finalize, fetchHtml, httpClient,
   parsePrice, absoluteUrl, cleanTitle, TIMEOUT_MS, HEADERS,
 };

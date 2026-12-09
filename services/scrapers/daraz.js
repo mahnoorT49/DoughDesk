@@ -2,11 +2,10 @@
 // read the normal page. Its search page also has a JSON version (ajax=true)
 // which axios can read. Daraz may block some servers: then this store simply
 // fails and the other stores still work.
-import axios from 'axios';
-import { finalize, absoluteUrl, parsePrice, TIMEOUT_MS, HEADERS } from './helpers.js';
+import { httpClient, finalize, absoluteUrl, parsePrice, TIMEOUT_MS, HEADERS } from './helpers.js';
 
 async function search(query) {
-  const res = await axios.get('https://www.daraz.pk/catalog/', {
+  const res = await httpClient.get('https://www.daraz.pk/catalog/', {
     params: { ajax: 'true', q: query },
     timeout: TIMEOUT_MS,
     signal: AbortSignal.timeout(TIMEOUT_MS),

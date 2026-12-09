@@ -1,10 +1,10 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/auth.js';
-import { searchPrices } from '../controllers/PriceController.js';
+import reqAuth from '../config/auth_handler.js';
+import { searchPrices } from '../utils/priceHandler.js';
 
-const router = Router();
-router.use(requireAuth);
+const PriceRoutes = Router();
+PriceRoutes.use('/', reqAuth);
 
-router.get('/', searchPrices);   // GET /api/prices?q=flour
+PriceRoutes.get('/', searchPrices); // GET /api/prices?q=flour
 
-export default router;
+export default PriceRoutes;
