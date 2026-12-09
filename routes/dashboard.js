@@ -1,12 +1,10 @@
 import { Router } from 'express';
-import DashboardController from '../controllers/DashboardController.js';
 import reqAuth from '../config/auth_handler.js';
+import { getDashboard } from '../utils/dashboardHandler.js';
 
 const DashboardRoutes = Router();
 DashboardRoutes.use('/', reqAuth);
 
-DashboardRoutes.get('/', (req, res) => {
-	DashboardController.readDashboard(req, res);
-});
+DashboardRoutes.get('/', getDashboard);
 
 export default DashboardRoutes;

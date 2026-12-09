@@ -1,34 +1,14 @@
-import {Router} from 'express';
-import InventoryController from '../controllers/InventoryController.js';
-import MaterialController from '../controllers/MaterialController.js';
+import { Router } from 'express';
 import reqAuth from '../config/auth_handler.js';
+import { materialRestockHandler } from '../utils/materialHandler.js';
+import { getInventory, recordProduction, sellProduct } from '../utils/inventoryHandler.js';
 
 const InventoryRoutes = Router();
 InventoryRoutes.use('/', reqAuth);
 
-// the whole Inventory page: materials, products and recent activity
-InventoryRoutes.get('/', (req, res) => {
-	InventoryController.readInventory(req, res);
-});
-
-// "Add Stock" button on a material
-InventoryRoutes.post('/restock', (req, res) => {
-	MaterialController.restockMaterial(req, res);
-});
-
-// take some of a material out of stock (used outside a recipe, spilled...)
-InventoryRoutes.post('/use', (req, res) => {
-	InventoryController.useMaterial(req, res);
-});
-
-// take sold products out of stock
-InventoryRoutes.post('/sell', (req, res) => {
-	InventoryController.sellProduct(req, res);
-});
-
-// "Record Production" button
-InventoryRoutes.post('/produce', (req, res) => {
-	InventoryController.produceProduct(req, res);
-});
+InventoryRoutes.get('/', getInventory);
+InventoryRoutes.post('/restock', materialRestockHandler);
+InventoryRoutes.post('/produce', recordProduction);
+InventoryRoutes.post('/sell', sellProduct);
 
 export default InventoryRoutes;

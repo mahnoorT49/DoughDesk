@@ -78,19 +78,13 @@ export function calculateProductCost(product, materials) {
       continue;
     }
 
-    // Cost per unit of the material: the weighted average cost kept by restocking.
-    // Materials without one (typed-in rows, old records) use price / purchaseQuantity.
-    let costPerMaterialUnit;
-    if (material.averageCost !== undefined && material.averageCost !== null) {
-      costPerMaterialUnit = num(material.averageCost);
-    } else {
-      const purchaseQuantity = num(material.purchaseQuantity);
-      if (purchaseQuantity <= 0) {
-        warnings.push(`${material.name}: purchase quantity is missing, so it was left out of the cost`);
-        continue;
-      }
-      costPerMaterialUnit = num(material.price) / purchaseQuantity;
+    // Cost per unit of the material = price / purchaseQuantity.
+    const purchaseQuantity = num(material.purchaseQuantity);
+    if (purchaseQuantity <= 0) {
+      warnings.push(`${material.name}: purchase quantity is missing, so it was left out of the cost`);
+      continue;
     }
+    const costPerMaterialUnit = num(material.price) / purchaseQuantity;
 
     // Convert the recipe quantity into the material's own unit before costing.
     const converted = safeConvert(item.quantityUsed, item.unit, material.unit);
@@ -170,4 +164,124 @@ export function calculateProfitPercent(costPerUnit, sellingPrice) {
   if (costPerUnit === null || costPerUnit === undefined) return null;
   if (!Number.isFinite(c) || !Number.isFinite(f) || f <= 0) return null;
   return round2((100 * (f - c)) / f);
+}
+
+const round3 = (n) => Math.round((n + Number.EPSILON) * 1000) / 1000;
+
+export function convertUnit(value, fromUnit, toUnit) {
+  return safeConvert(value, fromUnit, toUnit);
+}
+
+/**
+ * Checks whether the user has enough materials in stock to produce `quantity` units
+ * of `product`, including optional material `wastage` items from the product's recipe.
+ * Returns { ok: false, message } or { ok: true, materialDeductions, recipeLogs, wastageLogs }.
+ */
+export function checkProductionMaterials(product, quantity, materials = [], wastage = []) {
+  const p = readProduct(product);
+  const qty = Number(quantity);
+  if (!Number.isFinite(qty) || qty <= 0) {
+    return { ok: false, message: 'Production quantity must be greater than 0' };
+  }
+  if (!(p.productionQuantity > 0)) {
+    return { ok: false, message: `Set units per batch for ${product.name} first` };
+  }
+
+  const totalNeededByMaterialId = new Map();
+  const materialById = new Map();
+  const recipeLogs = [];
+  const wastageLogs = [];
+
+  for (const item of p.recipe) {
+    const mat = materials.find((m) => String(m._id) === materialId(item.material));
+    if (!mat) {
+      return { ok: false, message: `A material in the recipe of ${product.name} no longer exists` };
+    }
+
+    const usedInRecipeUnit = (item.quantityUsed * qty) / p.productionQuantity;
+    const neededInStockUnit = safeConvert(usedInRecipeUnit, item.unit, mat.unit);
+    if (neededInStockUnit === null) {
+      return {
+        ok: false,
+        message: `Wrong unit for ${mat.name}: recipe uses ${item.unit}, stock is in ${mat.unit}`,
+      };
+    }
+
+    const idKey = String(mat._id);
+    materialById.set(idKey, mat);
+    totalNeededByMaterialId.set(idKey, (totalNeededByMaterialId.get(idKey) || 0) + neededInStockUnit);
+
+    recipeLogs.push({
+      material: mat._id,
+      quantity: round3(usedInRecipeUnit),
+      unit: item.unit,
+      quantityInStockUnit: round3(neededInStockUnit),
+      note: `Used to make ${qty} ${product.name}`,
+    });
+  }
+
+  for (const w of wastage || []) {
+    if (!w || !w.material) continue;
+    const rawMat = String(w.material).trim();
+    const mat =
+      materials.find((m) => String(m._id) === rawMat) ||
+      materials.find((m) => String(m.name).trim().toLowerCase() === rawMat.toLowerCase());
+
+    if (!mat) {
+      return { ok: false, message: `Wastage material "${rawMat}" was not found in inventory` };
+    }
+
+    const inRecipe = p.recipe.some((r) => materialId(r.material) === String(mat._id));
+    if (!inRecipe) {
+      return { ok: false, message: `${mat.name} is not in the recipe of ${product.name}` };
+    }
+
+    const wasteQty = Number(w.quantity);
+    if (!Number.isFinite(wasteQty) || wasteQty <= 0) {
+      return { ok: false, message: `Wastage quantity for ${mat.name} must be more than 0` };
+    }
+
+    const wasteUnit = w.unit || mat.unit;
+    const wastedInStockUnit = safeConvert(wasteQty, wasteUnit, mat.unit);
+    if (wastedInStockUnit === null) {
+      return {
+        ok: false,
+        message: `Wrong wastage unit for ${mat.name}: ${wasteUnit} cannot convert to ${mat.unit}`,
+      };
+    }
+
+    const idKey = String(mat._id);
+    materialById.set(idKey, mat);
+    totalNeededByMaterialId.set(idKey, (totalNeededByMaterialId.get(idKey) || 0) + wastedInStockUnit);
+
+    wastageLogs.push({
+      material: mat._id,
+      quantity: round3(wasteQty),
+      unit: wasteUnit,
+      quantityInStockUnit: round3(wastedInStockUnit),
+      note: w.note || `Wastage while making ${qty} ${product.name}`,
+    });
+  }
+
+  const materialDeductions = [];
+  for (const [idKey, neededRaw] of totalNeededByMaterialId.entries()) {
+    const mat = materialById.get(idKey);
+    const needed = round3(neededRaw);
+    const available = Number(mat.stock ?? mat.stockQuantity ?? 0);
+
+    if (needed > available) {
+      return {
+        ok: false,
+        message: `Not enough ${mat.name} in stock: need ${needed} ${mat.unit}, have ${available} ${mat.unit}`,
+      };
+    }
+
+    materialDeductions.push({
+      material: mat,
+      deducted: needed,
+      newStock: round3(available - needed),
+    });
+  }
+
+  return { ok: true, materialDeductions, recipeLogs, wastageLogs };
 }

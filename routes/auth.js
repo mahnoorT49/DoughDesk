@@ -1,25 +1,12 @@
-import {Router} from 'express';
-import UserController from '../controllers/UserController.js';
+import { Router } from 'express';
 import reqAuth from '../config/auth_handler.js';
+import { registerUser, loginUser, getCurrentUser, logoutUser } from '../utils/authHandler.js';
 
 const AuthRoutes = Router();
-AuthRoutes.use('/me', reqAuth);
-AuthRoutes.use('/password', reqAuth);
 
-AuthRoutes.post('/register', (req, res) => {
-	UserController.createUser(req, res);
-});
+AuthRoutes.post('/register', registerUser);
+AuthRoutes.post('/login', loginUser);
+AuthRoutes.post('/logout', logoutUser);
+AuthRoutes.get('/me', reqAuth, getCurrentUser);
 
-AuthRoutes.post('/login', (req, res) => {
-	logInUser(req, res);
-});
-
-AuthRoutes.get('/me', (req, res) => {
-	UserController.readUserByEmail();
-});
-
-AuthRoutes.put('/password', (req, res) => {
-	UserController.updateUser(req, res);
-});
-
-
+export default AuthRoutes;
