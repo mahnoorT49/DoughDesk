@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { formatPKR, formatCostPerUnit } from '../utils/formatPKR';
+import { formatQuantity } from '../utils/units';
 import Alert from '../components/Alert';
 import Loading from '../components/Loading';
 import EmptyState from '../components/EmptyState';
 import RecordProductionForm from '../components/RecordProductionForm';
 import AddStockForm from '../components/AddStockForm';
+import SellProductForm from '../components/SellProductForm';
 
 // Log types are shown as friendlier words
 const typeLabel = { use: 'Used', produce: 'Produced', restock: 'Restocked' };
@@ -16,6 +18,7 @@ export default function Inventory() {
   const [data, setData] = useState(null);                  // { materials, products, logs }
   const [notice, setNotice] = useState(null);              // { type: 'success' | 'error', text }
   const [showProduction, setShowProduction] = useState(false);
+  const [sellTarget, setSellTarget] = useState(null);      // null = closed, {} = open without preselect, product = preselected
   const [stockFor, setStockFor] = useState(null);          // the material whose "Add Stock" form is open
   const [reload, setReload] = useState(0);                 // bump to load the data again
 
@@ -25,12 +28,13 @@ export default function Inventory() {
       .catch((err) => setNotice({ type: 'error', text: err.message }));
   }, [reload]);
 
-  // Called by both forms after a success: close, show the message, reload
+  // Called by forms after a success: close, show the message, reload
   function handleDone(text) {
     setShowProduction(false);
+    setSellTarget(null);
     setStockFor(null);
     setNotice({ type: 'success', text });
-    setReload(reload + 1);
+    setReload((r) => r + 1);
   }
 
   if (!data) {
@@ -41,7 +45,7 @@ export default function Inventory() {
     <div className="page">
       <h1 className="page-title">Inventory</h1>
 
-      {notice && <Alert type={notice.type}>{notice.text}</Alert>}
+      {notice && <Alert type={notice.type} onClose={() => setNotice(null)}>{notice.text}</Alert>}
 
       {/* Raw materials */}
       <div className="card">
@@ -62,7 +66,7 @@ export default function Inventory() {
                 {data.materials.map((m) => (
                   <tr key={m._id}>
                     <td>{m.name}</td>
-                    <td>{m.stockQuantity} {m.unit}</td>
+                    <td>{formatQuantity(m.stockQuantity, m.unit)}</td>
                     {/* averageCost is calculated by the server */}
                     <td>{formatCostPerUnit(m.averageCost, m.unit)}</td>
                     <td className="actions">
@@ -89,7 +93,7 @@ export default function Inventory() {
           <div className="table-wrap">
             <table>
               <thead>
-                <tr><th>Product</th><th>In Stock</th><th>Cost</th><th>Price</th></tr>
+                <tr><th>Product</th><th>In Stock</th><th>Cost</th><th>Price</th><th></th></tr>
               </thead>
               <tbody>
                 {data.products.map((p) => (
@@ -98,6 +102,15 @@ export default function Inventory() {
                     <td>{p.stockQuantity}</td>
                     <td>{formatPKR(p.costPerUnit)}</td>
                     <td>{formatPKR(p.sellingPrice)}</td>
+                    <td className="actions">
+                      <button
+                        className="btn-secondary btn-small"
+                        disabled={p.stockQuantity <= 0}
+                        onClick={() => setSellTarget(p)}
+                      >
+                        Sell
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -108,6 +121,7 @@ export default function Inventory() {
 
       <div className="center-actions">
         <button className="btn-primary" onClick={() => setShowProduction(true)}>Record Production</button>
+        <button className="btn-secondary" onClick={() => setSellTarget({})}>Record Sale</button>
       </div>
 
       {/* Recent activity */}
@@ -118,14 +132,15 @@ export default function Inventory() {
         ) : (
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Time</th><th>Type</th><th>Item</th><th>Amount</th></tr></thead>
+              <thead><tr><th>Time</th><th>Type</th><th>Item</th><th>Amount</th><th>Note</th></tr></thead>
               <tbody>
                 {data.logs.map((log, i) => (
-                  <tr key={i}>
+                  <tr key={log._id || i}>
                     <td>{new Date(log.createdAt).toLocaleString()}</td>
                     <td><span className="pill">{typeLabel[log.type] || log.type}</span></td>
                     <td>{log.itemName}</td>
-                    <td>{log.quantity} {log.unit}</td>
+                    <td>{formatQuantity(log.quantity, log.unit)}</td>
+                    <td>{log.note || '—'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -136,6 +151,14 @@ export default function Inventory() {
 
       {showProduction && (
         <RecordProductionForm products={data.products} onClose={() => setShowProduction(false)} onDone={handleDone} />
+      )}
+      {sellTarget && (
+        <SellProductForm
+          products={data.products}
+          initialProduct={sellTarget._id ? sellTarget : null}
+          onClose={() => setSellTarget(null)}
+          onDone={handleDone}
+        />
       )}
       {stockFor && (
         <AddStockForm material={stockFor} onClose={() => setStockFor(null)} onDone={handleDone} />
