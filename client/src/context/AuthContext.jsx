@@ -46,7 +46,7 @@ export function AuthProvider({ children }) {
   function logout(notice = '') {
     api('/auth/logout', { method: 'POST' }).catch(() => {});
     localStorage.removeItem('token');
-    if (notice) setAuthNotice(notice);
+    if (typeof notice === 'string' && notice) setAuthNotice(notice);
     setUser(null); // ProtectedRoute then sends the user to /login
   }
 

@@ -28,7 +28,7 @@ export default function Sidebar({ open, onNavigate }) {
       </nav>
       <div className="sidebar-bottom">
         {bottomLinks.map((l) => <NavLink key={l.to} to={l.to}>{l.label}</NavLink>)}
-        <button className="sidebar-link" onClick={logout}>Log out</button>
+        <button className="sidebar-link" onClick={() => logout()}>Log out</button>
       </div>
     </aside>
   );
