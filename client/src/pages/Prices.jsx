@@ -28,8 +28,6 @@ export default function Prices() {
     }
   }
 
-  const failed = result && result.failedStores ? result.failedStores : [];
-
   return (
     <div className="page">
       <h1 className="page-title">Price comparison</h1>
@@ -45,7 +43,7 @@ export default function Prices() {
           </div>
         </form>
 
-        <Alert type="error">{error}</Alert>
+        <Alert type="error" onClose={() => setError('')}>{error}</Alert>
 
         {/* A search can take several seconds */}
         {loading && <p className="loading">Searching stores... this can take a few seconds.</p>}
@@ -56,8 +54,9 @@ export default function Prices() {
 
         {result && (
           <>
-            {result.usingSamples && <div className="warning-box">Showing saved sample prices, not live prices.</div>}
-            {failed.length > 0 && <div className="warning-box">These stores did not respond: {failed.join(', ')}.</div>}
+            {result.usingSamples && (
+              <Alert type="warning">Showing saved sample prices, not live prices.</Alert>
+            )}
 
             {result.results.length === 0 ? (
               <p className="empty-state">No results found for “{result.query}”. Try another word.</p>
