@@ -1,0 +1,37 @@
+{
+  "name": "doughdesk",
+  "version": "1.0.0",
+  "description": "run the scrapers module if needed using the following commands\r npm install axios cheerio",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "dev:offline": "node scripts/dev/offlineServer.js",
+    "seed": "node scripts/seed.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mahnoorT49/DoughDesk.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/mahnoorT49/DoughDesk/issues"
+  },
+  "homepage": "https://github.com/mahnoorT49/DoughDesk#readme",
+  "dependencies": {
+    "axios": "^1.22.0",
+    "bcryptjs": "^3.0.3",
+    "cheerio": "^1.2.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.2"
+  }
+}

@@ -2,7 +2,10 @@
 // Shared fetch() helper used by page handlers to call the pure CRUD routes.
 
 export function getBaseUrl(req) {
-	return process.env.API_BASE_URL || `${req.protocol}://${req.get('host')}`;
+	if (process.env.API_BASE_URL) return process.env.API_BASE_URL;
+	const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
+	const host = req.headers['x-forwarded-host'] || req.get('host');
+	return `${proto}://${host}`;
 }
 
 export async function crudRequest(url, { method = 'GET', authHeader = '', body } = {}) {

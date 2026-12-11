@@ -83,11 +83,24 @@ const stockLogs = [
 
 // Stub Mongoose read/create methods in memory without changing any model or controller files
 User.findOne = async (filter) => users.find((u) => u.email === filter.email) || null;
-User.findById = (id) => ({
-	select: () => ({
-		lean: async () => users.find((u) => String(u._id) === String(id)) || null,
-	}),
-});
+User.findById = (id) => {
+	const user = users.find((u) => String(u._id) === String(id)) || null;
+	const q = {
+		select: () => q,
+		lean: async () => user,
+		then: (resolve, reject) => Promise.resolve(user).then(resolve, reject),
+	};
+	return q;
+};
+User.findByIdAndUpdate = async (id, update) => {
+	const user = users.find((u) => String(u._id) === String(id));
+	if (user && update?.$set) Object.assign(user, update.$set);
+	return user || null;
+};
+User.findByIdAndDelete = async (id) => {
+	const idx = users.findIndex((u) => String(u._id) === String(id));
+	return idx === -1 ? null : users.splice(idx, 1)[0];
+};
 User.create = async (data) => {
 	const created = { _id: `66f0000000000000000000${users.length + 1}`, ...data };
 	users.push(created);
