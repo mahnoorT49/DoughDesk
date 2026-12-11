@@ -13,7 +13,7 @@ const articles = [
     category: 'start',
     title: 'Adding a material',
     summary: 'Name, unit, price and how much that price buys.',
-    text: 'Go to Materials and click Add Material. Enter the name, choose a unit (g, kg, ml, litre, piece or dozen), the price you paid, and the quantity that price buys (for example 1 for 1 kg). "Alert below" is the stock level at which you want a warning. New materials start with 0 in stock, so add stock from the Inventory page.',
+    text: 'Go to Materials and click Add Material. Enter the name, choose a unit (g, kg, lb, oz, ml, l, unit or dozen). "Alert below" is the stock level at which you want a warning. New materials start with 0 in stock, so add stock and purchase cost from the Inventory page.',
   },
   {
     category: 'start',
@@ -31,7 +31,7 @@ const articles = [
     category: 'stock',
     title: 'Adding stock and how cost is averaged',
     summary: 'Enter what you bought and what you paid.',
-    text: 'On the Inventory page, click Add Stock next to a material. Enter the quantity you bought, its unit (g and kg can be mixed, and so can ml and litre, or piece and dozen) and the total you paid. DoughDesk adds it to your stock and updates the material\'s cost to the average of what you paid across your stock.',
+    text: 'On the Inventory page, click Add Stock next to a material. Enter the quantity you bought, its unit (g, kg, lb and oz can be mixed, and so can ml and l, or unit and dozen) and the total you paid. DoughDesk adds it to your stock and updates the material\'s cost to the average of what you paid across your stock.',
   },
   {
     category: 'stock',
