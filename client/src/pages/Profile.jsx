@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../context/AuthContext';
 import Alert from '../components/Alert';
@@ -6,18 +6,85 @@ import ConfirmDialog from '../components/ConfirmDialog';
 import Field from '../components/FormField';
 
 export default function Profile() {
-  const { user, logout } = useAuth();         // name and email, loaded from /auth/me at login
+  const { user, setUser, logout } = useAuth();
+  const [profileForm, setProfileForm] = useState({
+    name: user?.name || '',
+    bakeryName: user?.bakeryName || '',
+    email: user?.email || '',
+  });
+  const [profileNotice, setProfileNotice] = useState(null);
+  const [savingProfile, setSavingProfile] = useState(false);
+
   const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirm: '' });
   const [notice, setNotice] = useState(null); // password messages: { type, text }
   const [busy, setBusy] = useState(false);
   const [askingDelete, setAskingDelete] = useState(false);
   const [deleteError, setDeleteError] = useState('');
 
+  useEffect(() => {
+    api('/profile')
+      .then((data) => {
+        setUser(data);
+        setProfileForm({
+          name: data.name || '',
+          bakeryName: data.bakeryName || '',
+          email: data.email || '',
+        });
+      })
+      .catch(() => {
+        // Keep the user data already in AuthContext if /profile fails
+      });
+  }, [setUser]);
+
   // First letters of the first two words of the name, e.g. "Ayesha Khan" gives "AK"
-  const initials = user.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  const displayName = user?.name || profileForm.name || 'User';
+  const initials = displayName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+
+  function changeProfile(e) {
+    setProfileForm({ ...profileForm, [e.target.name]: e.target.value });
+  }
 
   function change(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
+  }
+
+  async function handleProfileSubmit(e) {
+    e.preventDefault();
+    setProfileNotice(null);
+    setSavingProfile(true);
+    try {
+      const res = await api('/profile', {
+        method: 'PUT',
+        body: {
+          name: profileForm.name.trim(),
+          bakeryName: profileForm.bakeryName.trim(),
+          email: profileForm.email.trim(),
+        },
+      });
+      if (res.requiresLogin) {
+        logout(res.message || 'Email updated. You have been logged out — please log in again.');
+        return;
+      }
+      if (res.user) {
+        setUser(res.user);
+        setProfileForm({
+          name: res.user.name || '',
+          bakeryName: res.user.bakeryName || '',
+          email: res.user.email || '',
+        });
+      }
+      setProfileNotice({ type: 'success', text: res.message || 'Profile updated.' });
+    } catch (err) {
+      setProfileNotice({ type: 'error', text: err.message });
+    } finally {
+      setSavingProfile(false);
+    }
   }
 
   async function handleSubmit(e) {
@@ -32,7 +99,7 @@ export default function Profile() {
 
     setBusy(true);
     try {
-      await api('/auth/password', {
+      await api('/profile/password', {
         method: 'PUT',
         body: { currentPassword: form.currentPassword, newPassword: form.newPassword },
       });
@@ -50,8 +117,8 @@ export default function Profile() {
     setAskingDelete(false);
     setDeleteError('');
     try {
-      await api('/settings/account', { method: 'DELETE' });
-      logout();   // the account is gone, so send the user back to the login page
+      const res = await api('/profile', { method: 'DELETE' });
+      logout(res.message || 'Your account has been scheduled for deletion in 30 days.');
     } catch (err) {
       setDeleteError(err.message);
     }
@@ -65,15 +132,41 @@ export default function Profile() {
         <div className="profile-head">
           <div className="avatar">{initials}</div>
           <div>
-            <h3 className="card-title">{user.name}</h3>
-            <div>{user.email}</div>
+            <h3 className="card-title">{user?.name}</h3>
+            {user?.bakeryName && <div>{user.bakeryName}</div>}
+            <div className="muted">{user?.email}</div>
           </div>
         </div>
       </div>
 
       <div className="card">
+        <h3 className="card-title">Edit profile</h3>
+        {profileNotice && <Alert type={profileNotice.type} onClose={() => setProfileNotice(null)}>{profileNotice.text}</Alert>}
+
+        <form className="form-block" onSubmit={handleProfileSubmit}>
+          <Field id="profile-name" label="Name:">
+            <input id="profile-name" name="name" type="text" required
+              value={profileForm.name} onChange={changeProfile} />
+          </Field>
+          <Field id="profile-bakeryName" label="Bakery name:" required={false}>
+            <input id="profile-bakeryName" name="bakeryName" type="text" placeholder="Optional"
+              value={profileForm.bakeryName} onChange={changeProfile} />
+          </Field>
+          <Field id="profile-email" label="Email:">
+            <input id="profile-email" name="email" type="email" required
+              value={profileForm.email} onChange={changeProfile} />
+          </Field>
+          <div className="form-submit" style={{ justifyContent: 'flex-start' }}>
+            <button className="btn-primary" disabled={savingProfile}>
+              {savingProfile ? 'Saving...' : 'Save profile'}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div className="card">
         <h3 className="card-title">Change password</h3>
-        {notice && <Alert type={notice.type}>{notice.text}</Alert>}
+        {notice && <Alert type={notice.type} onClose={() => setNotice(null)}>{notice.text}</Alert>}
 
         <form className="form-block" onSubmit={handleSubmit}>
           <Field id="currentPassword" label="Current password:">
@@ -96,15 +189,15 @@ export default function Profile() {
 
       <div className="card settings-card danger">
         <h3 className="card-title">Delete account</h3>
-        <p>Permanently removes your account and all of your bakery data. Download a backup in Settings first.</p>
-        <Alert type="error">{deleteError}</Alert>
+        <p>Schedules your account for permanent deletion after 30 days. Logging back in within 30 days cancels deletion. Download a backup in Settings first.</p>
+        <Alert type="error" onClose={() => setDeleteError('')}>{deleteError}</Alert>
         <button className="btn-primary" onClick={() => setAskingDelete(true)}>Delete my account</button>
       </div>
 
       {askingDelete && (
         <ConfirmDialog
           title="Delete your account?"
-          message="This permanently deletes your account and all your data. It cannot be undone."
+          message="Your account will remain for 30 days before permanent deletion. Logging back in before then restores it."
           confirmLabel="Delete account"
           requireWord="DELETE"
           onConfirm={handleDeleteAccount}
