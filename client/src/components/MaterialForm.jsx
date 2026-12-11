@@ -1,24 +1,28 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { UNITS } from '../utils/units';
+import { UNITS, blockDecimalKey, fetchUnitCategories, isWholeNumber } from '../utils/units';
 import Modal from './Modal';
 import Alert from './Alert';
 import Field from './FormField';
 
-
-export default function MaterialForm({ onClose, onSaved }) {
-  // All the form values live in one object
+// Pass `material` to edit an existing material, or omit it to add a new one.
+export default function MaterialForm({ material, onClose, onSaved }) {
+  const isEdit = Boolean(material);
+  const [units, setUnits] = useState(UNITS);
   const [form, setForm] = useState({
-    name: '',
-    unit: '',
-    price: '',
-    purchaseQuantity: '',
-    lowStockLevel: 0,
+    name: material?.name || '',
+    unit: material?.unit || '',
+    lowStockLevel: material?.lowStockLevel ?? 0,
   });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  // Runs on every keystroke: copies the typed value into the matching field
+  useEffect(() => {
+    fetchUnitCategories().then((data) => {
+      if (data?.units?.length) setUnits(data.units);
+    });
+  }, []);
+
   function change(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
@@ -26,63 +30,72 @@ export default function MaterialForm({ onClose, onSaved }) {
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
+
+    if (form.unit === 'unit' && !isWholeNumber(form.lowStockLevel)) {
+      setError('Alert below must be a whole number when the unit is unit.');
+      return;
+    }
+
     setBusy(true);
 
-    // The server wants numbers, not text.
-    // stockQuantity is 0 for a new material; stock is recorded later in Inventory.
     const body = {
       name: form.name.trim(),
       unit: form.unit,
-      price: Number(form.price),
-      purchaseQuantity: Number(form.purchaseQuantity),
-      stockQuantity: 0,
       lowStockLevel: Number(form.lowStockLevel),
     };
 
     try {
-      await api('/materials', { method: 'POST', body });
-      onSaved('Material added.');
+      if (isEdit) {
+        await api('/materials/' + material._id, { method: 'PUT', body });
+        onSaved('Material updated.');
+      } else {
+        await api('/materials', { method: 'POST', body });
+        onSaved('Material added. Add stock and purchase cost from Inventory.');
+      }
     } catch (err) {
-      setError(err.message);   // e.g. a duplicate name
+      setError(err.message);
       setBusy(false);
     }
   }
 
+  const unitOptions = form.unit && !units.includes(form.unit) ? [form.unit, ...units] : units;
+  const wholeOnly = form.unit === 'unit';
+
   return (
-    <Modal title="Add Material" onClose={onClose} wide>
+    <Modal title={isEdit ? 'Edit Material' : 'Add Material'} onClose={onClose} wide>
       <form className="form-block" onSubmit={handleSubmit}>
-        <Alert type="error">{error}</Alert>
+        <Alert type="error" onClose={() => setError('')}>{error}</Alert>
 
         <Field id="name" label="Name:">
           <input id="name" name="name" type="text" required value={form.name} onChange={change} />
         </Field>
 
-        <Field id="purchaseQuantity" label="Quantity:">
-          <input id="purchaseQuantity" name="purchaseQuantity" type="number" min="0.001" step="0.001" required
-            value={form.purchaseQuantity} onChange={change} />
-        </Field>
-
         <Field id="unit" label="Unit:">
           <select id="unit" name="unit" required value={form.unit} onChange={change}>
             <option value="">Select unit</option>
-            {UNITS.map((u) => <option key={u} value={u}>{u}</option>)}
+            {unitOptions.map((u) => (
+              <option key={u} value={u}>{u}</option>
+            ))}
           </select>
         </Field>
 
-        <Field id="price" label="Price (PKR):">
-          <input id="price" name="price" type="number" min="0" step="0.01" required
-            value={form.price} onChange={change} />
-        </Field>
-
-        {/* The chosen unit appears inside the right end of this box */}
         <Field id="lowStockLevel" label="Alert below:" suffix={form.unit}>
-          <input id="lowStockLevel" name="lowStockLevel" type="number" min="0" step="0.001" required
-            value={form.lowStockLevel} onChange={change} />
+          <input
+            id="lowStockLevel"
+            name="lowStockLevel"
+            type="number"
+            min="0"
+            step={wholeOnly ? '1' : '0.001'}
+            onKeyDown={wholeOnly ? blockDecimalKey : undefined}
+            required
+            value={form.lowStockLevel}
+            onChange={change}
+          />
         </Field>
 
         <div className="form-submit">
           <button className="btn-primary" disabled={busy}>
-            {busy ? 'Saving...' : 'Add Material'}
+            {busy ? 'Saving...' : isEdit ? 'Save Changes' : 'Add Material'}
           </button>
         </div>
       </form>
