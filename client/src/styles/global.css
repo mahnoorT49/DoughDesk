@@ -416,12 +416,14 @@ td { padding: 7px 8px; border-bottom: 1px solid var(--heading); font-size: 16px;
 }
 
 .ld-brand {
-  font-family: var(--font-heading);
-  font-size: 24px;
-  font-weight: 700;
-  color: var(--brown);
+  display: inline-flex;
+  align-items: center;
   text-decoration: none;
-  letter-spacing: -0.02em;
+}
+
+.ld-brand .logo-img {
+  height: 48px;
+  width: auto;
 }
 
 .ld-nav {
@@ -457,6 +459,7 @@ td { padding: 7px 8px; border-bottom: 1px solid var(--heading); font-size: 16px;
   font-family: var(--font-heading);
   font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
   transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
 }
@@ -1314,11 +1317,13 @@ html[data-density='compact'] .btn-small { height: 28px; font-size: 14px; }
   .ld-container,
   .ld-header-inner { padding-left: 16px; padding-right: 16px; }
   .ld-header-inner { flex-wrap: wrap; padding-top: 12px; padding-bottom: 10px; gap: 10px 12px; }
+  .ld-brand .logo-img { height: 36px; }
   .ld-nav { order: 3; width: 100%; justify-content: space-between; gap: 12px; padding-top: 8px; border-top: 1px solid rgba(51, 27, 15, 0.08); }
   .ld-nav a { font-size: 13.5px; }
   .ld-btn-sm { height: 34px; padding: 0 12px; font-size: 13px; }
   .ld-hero { padding: 28px 0 44px; }
-  .ld-hero-buttons .ld-btn { flex: 1 1 140px; }
+  .ld-hero-buttons { gap: 10px; }
+  .ld-hero-buttons .ld-btn { flex: 1 1 auto; height: 42px; padding: 0 14px; font-size: 13.5px; white-space: nowrap; }
   .ld-stat-row { gap: 8px; }
   .ld-stat-tile { padding: 12px; }
   .ld-tile-num { font-size: 22px; }
