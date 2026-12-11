@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { formatPKR } from '../utils/formatPKR';
+import { formatQuantity } from '../utils/units';
 import Alert from '../components/Alert';
 import Loading from '../components/Loading';
 
@@ -38,12 +39,10 @@ export default function CostBreakdown() {
     <div className="page">
       <h1 className="page-title">{product.name}</h1>
 
-      {/* Warnings from the server, one line each */}
-      {warnings && warnings.length > 0 && (
-        <div className="warning-box">
-          {warnings.map((w, i) => <div key={i}>{w}</div>)}
-        </div>
-      )}
+      {/* Warnings from the server, one alert each */}
+      {warnings && warnings.length > 0 && warnings.map((w, i) => (
+        <Alert key={i} type="warning">{w}</Alert>
+      ))}
 
       <div className="breakdown-grid">
         <div className="card">
@@ -54,7 +53,7 @@ export default function CostBreakdown() {
                 {lines.map((l, i) => (
                   <tr key={i}>
                     <td>{l.materialName}</td>
-                    <td>{l.quantityUsed} {l.unit}</td>
+                    <td>{formatQuantity(l.quantityUsed, l.unit)}</td>
                     <td>{formatPKR(l.cost)}</td>
                   </tr>
                 ))}
