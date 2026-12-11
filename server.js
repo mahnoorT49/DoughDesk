@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import jsonwebtoken from 'jsonwebtoken';
+import mongoose from 'mongoose';
 import { connectToMongoDB } from './config/db.js';
 import User from './models/User.js';
 import Material from './models/Material.js';
@@ -96,16 +97,46 @@ export function createApp() {
 	return app;
 }
 
-async function start() {
-	if (!process.env.MONGODB_URI || !process.env.JWT_SECRET) {
-		console.error('Missing MONGODB_URI or JWT_SECRET in .env');
-		process.exit(1);
-	}
-	await connectToMongoDB();
-	await Material.init();
-	await Product.init();
-	await purgeExpiredAccounts();
+let readyPromise = null;
 
+async function ensureReady() {
+	if (mongoose.connection.readyState === 1 && readyPromise) {
+		return readyPromise;
+	}
+	readyPromise = (async () => {
+		if (!process.env.MONGODB_URI || !process.env.JWT_SECRET) {
+			throw new Error('Missing MONGODB_URI or JWT_SECRET environment variable');
+		}
+		await connectToMongoDB();
+		if (mongoose.connection.readyState !== 1) {
+			throw new Error('Could not connect to MongoDB (check MONGODB_URI and Atlas 0.0.0.0/0 Network Access)');
+		}
+		await Promise.all([Material.init(), Product.init()]);
+		await purgeExpiredAccounts();
+	})().catch((err) => {
+		readyPromise = null;
+		throw err;
+	});
+	return readyPromise;
+}
+
+// Default Express export for Vercel Serverless / Express preset
+const serverlessApp = express();
+serverlessApp.use(async (req, res, next) => {
+	try {
+		await ensureReady();
+		next();
+	} catch (err) {
+		console.error('Vercel startup error:', err);
+		res.status(500).json({ message: err.message || 'Server startup failed' });
+	}
+});
+serverlessApp.use(createApp());
+
+export default serverlessApp;
+
+async function start() {
+	await ensureReady();
 	const app = createApp();
 	const port = process.env.PORT || 5000;
 	app.listen(port, (err) => {
