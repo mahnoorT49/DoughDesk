@@ -144,7 +144,7 @@ export default function Settings() {
     <div className="page">
       <h1 className="page-title">Settings</h1>
 
-      {notice && <Alert type={notice.type}>{notice.text}</Alert>}
+      {notice && <Alert type={notice.type} onClose={() => setNotice(null)}>{notice.text}</Alert>}
 
       <div className="card settings-card">
         <h3 className="card-title">Appearance</h3>
