@@ -2,19 +2,24 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { formatPKR } from '../utils/formatPKR';
+import { formatQuantity } from '../utils/units';
 import Alert from '../components/Alert';
 import Loading from '../components/Loading';
+import ProductForm from '../components/ProductForm';
 
 export default function ProductDetail() {
   const { id } = useParams();                 // the :id from the address
   const [product, setProduct] = useState(null);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [editing, setEditing] = useState(false);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     api('/products/' + id)
       .then(setProduct)
       .catch((err) => setError(err.message));
-  }, [id]);
+  }, [id, reload]);
 
   if (error) {
     return (
@@ -29,6 +34,8 @@ export default function ProductDetail() {
   return (
     <div className="page">
       <h1 className="page-title">{product.name}</h1>
+
+      <Alert type="success">{notice}</Alert>
 
       <div className="card">
         <dl className="details">
@@ -54,7 +61,7 @@ export default function ProductDetail() {
                 {product.recipe.map((r) => (
                   <tr key={r.material._id}>
                     <td>{r.material.name}</td>
-                    <td>{r.quantityUsed}</td>
+                    <td>{formatQuantity(r.quantityUsed, r.unit, { showUnit: false })}</td>
                     <td>{r.unit}</td>
                   </tr>
                 ))}
@@ -66,8 +73,21 @@ export default function ProductDetail() {
 
       <div className="detail-actions">
         <Link to={'/costing/' + product._id} className="btn-primary">View cost breakdown</Link>
+        <button className="btn-secondary" onClick={() => setEditing(true)}>Edit product</button>
         <Link to="/products" className="btn-secondary">Back to products</Link>
       </div>
+
+      {editing && (
+        <ProductForm
+          product={product}
+          onClose={() => setEditing(false)}
+          onSaved={(text) => {
+            setEditing(false);
+            setNotice(text);
+            setReload((r) => r + 1);
+          }}
+        />
+      )}
     </div>
   );
 }

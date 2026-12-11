@@ -12,6 +12,7 @@ export default function Products() {
   const [products, setProducts] = useState(null);   // null until the server answers
   const [notice, setNotice] = useState(null);       // { type: 'success' | 'error', text }
   const [showForm, setShowForm] = useState(false);  // is the Add Product form open?
+  const [editing, setEditing] = useState(null);     // product currently being edited
   const [toDelete, setToDelete] = useState(null);   // the product waiting for delete confirmation
   const [reload, setReload] = useState(0);          // bump this number to load the list again
 
@@ -23,15 +24,16 @@ export default function Products() {
 
   function handleSaved(text) {
     setShowForm(false);
+    setEditing(null);
     setNotice({ type: 'success', text });
-    setReload(reload + 1);
+    setReload((r) => r + 1);
   }
 
   async function handleDelete() {
     try {
       await api('/products/' + toDelete._id, { method: 'DELETE' });
       setNotice({ type: 'success', text: toDelete.name + ' deleted.' });
-      setReload(reload + 1);
+      setReload((r) => r + 1);
     } catch (err) {
       setNotice({ type: 'error', text: err.message });
     }
@@ -46,7 +48,7 @@ export default function Products() {
     <div className="page">
       <h1 className="page-title">Products</h1>
 
-      {notice && <Alert type={notice.type}>{notice.text}</Alert>}
+      {notice && <Alert type={notice.type} onClose={() => setNotice(null)}>{notice.text}</Alert>}
 
       <div className="card">
         {products.length === 0 ? (
@@ -70,6 +72,7 @@ export default function Products() {
                     <td>{formatPKR(p.sellingPrice)}</td>
                     <td className="actions">
                       <Link to={'/products/' + p._id} className="btn-secondary btn-small">View</Link>
+                      <button className="btn-secondary btn-small" onClick={() => setEditing(p)}>Edit</button>
                       <button className="btn-secondary btn-small" onClick={() => setToDelete(p)}>Delete</button>
                     </td>
                   </tr>
@@ -84,7 +87,16 @@ export default function Products() {
         <button className="btn-primary add-btn" onClick={() => setShowForm(true)}>Add Product</button>
       )}
 
-      {showForm && <ProductForm onClose={() => setShowForm(false)} onSaved={handleSaved} />}
+      {(showForm || editing) && (
+        <ProductForm
+          product={editing}
+          onClose={() => {
+            setShowForm(false);
+            setEditing(null);
+          }}
+          onSaved={handleSaved}
+        />
+      )}
 
       {toDelete && (
         <ConfirmDialog
