@@ -8,6 +8,7 @@ export default function Register() {
   const { register } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState('');
+  const [bakeryName, setBakeryName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -28,7 +29,7 @@ export default function Register() {
 
     setBusy(true);
     try {
-      await register(name, email, password);
+      await register(name, email, password, bakeryName);
       navigate('/dashboard');
     } catch (err) {
       setError(err.message);       // e.g. "Email already registered"
@@ -45,6 +46,11 @@ export default function Register() {
           <label htmlFor="name">Username <span className="required">*</span></label>
           <input id="name" name="name" type="text" required
             value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div className="form-group">
+          <label htmlFor="bakeryName">Bakery Name</label>
+          <input id="bakeryName" name="bakeryName" type="text" placeholder="Optional"
+            value={bakeryName} onChange={(e) => setBakeryName(e.target.value)} />
         </div>
         <div className="form-group">
           <label htmlFor="email">Email <span className="required">*</span></label>

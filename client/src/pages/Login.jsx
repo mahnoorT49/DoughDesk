@@ -5,7 +5,7 @@ import AuthLayout from '../components/AuthLayout';
 import Alert from '../components/Alert';
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, authNotice, clearAuthNotice } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -15,10 +15,11 @@ export default function Login() {
   async function handleSubmit(e) {
     e.preventDefault();            // stop the browser reloading the page
     setError('');
+    clearAuthNotice();
     setBusy(true);
     try {
-      await login(email, password);
-      navigate('/dashboard');
+      const data = await login(email, password);
+      navigate('/dashboard', { state: { accountRestored: Boolean(data?.accountRestored) } });
     } catch (err) {
       setError(err.message);       // e.g. "Wrong email or password" from the server
     } finally {
@@ -28,6 +29,7 @@ export default function Login() {
 
   return (
     <AuthLayout tagline="Welcome back to the kitchen office." text="Your materials, products and stock are right where you left them." title="Log in">
+      <Alert type="success">{authNotice}</Alert>
       <Alert type="error">{error}</Alert>
       <form onSubmit={handleSubmit}>
         <div className="form-group">
