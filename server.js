@@ -63,6 +63,10 @@ export function createApp() {
 		}
 	});
 
+	app.get('/', (req, res) => {
+		res.status(200).json({ status: 'ok', message: 'DoughDesk API is running' });
+	});
+
 	app.use('/api/auth', AuthRoutes);
 	app.use('/api/costing', CostingRoutes);
 	app.use('/api/crud', CrudRoutes);

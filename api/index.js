@@ -1,6 +1,7 @@
 // api/index.js
 // Vercel Serverless entry point: connects to MongoDB once per cold start and delegates to Express.
 import 'dotenv/config';
+import express from 'express';
 import mongoose from 'mongoose';
 import { connectToMongoDB } from '../config/db.js';
 import Material from '../models/Material.js';
@@ -8,7 +9,6 @@ import Product from '../models/Product.js';
 import { createApp } from '../server.js';
 import { purgeExpiredAccounts } from '../utils/profileHandler.js';
 
-const app = createApp();
 let readyPromise = null;
 
 async function ensureReady() {
@@ -16,9 +16,12 @@ async function ensureReady() {
 		return readyPromise;
 	}
 	readyPromise = (async () => {
+		if (!process.env.MONGODB_URI || !process.env.JWT_SECRET) {
+			throw new Error('Missing MONGODB_URI or JWT_SECRET environment variable');
+		}
 		await connectToMongoDB();
 		if (mongoose.connection.readyState !== 1) {
-			throw new Error('Could not connect to MongoDB');
+			throw new Error('Could not connect to MongoDB (check MONGODB_URI and Atlas 0.0.0.0/0 Network Access)');
 		}
 		await Promise.all([Material.init(), Product.init()]);
 		await purgeExpiredAccounts();
@@ -29,7 +32,16 @@ async function ensureReady() {
 	return readyPromise;
 }
 
-export default async function handler(req, res) {
-	await ensureReady();
-	return app(req, res);
-}
+const serverlessApp = express();
+serverlessApp.use(async (req, res, next) => {
+	try {
+		await ensureReady();
+		next();
+	} catch (err) {
+		console.error('Vercel startup error:', err);
+		res.status(500).json({ message: err.message || 'Server startup failed' });
+	}
+});
+serverlessApp.use(createApp());
+
+export default serverlessApp;
