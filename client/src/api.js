@@ -1,6 +1,6 @@
 import { mockApi } from './mock';
 
-const BASE = import.meta.env.VITE_API_URL;
+const BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === 'true';
 
 // Every server call in the app goes through this one function
@@ -26,7 +26,10 @@ export async function api(path, options = {}) {
 
   // 401 means "not logged in", except on these forms, where it just means wrong details
   const isAuthForm =
-    path.startsWith('/auth/login') || path.startsWith('/auth/register') || path.startsWith('/auth/password');
+    path.startsWith('/auth/login') ||
+    path.startsWith('/auth/register') ||
+    path.startsWith('/auth/password') ||
+    path.startsWith('/profile/password');
   if (res.status === 401 && !isAuthForm) {
     localStorage.removeItem('token');
     window.location.href = '/login';
