@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { api } from '../api';
+import { formatQuantity } from '../utils/units';
 import Alert from '../components/Alert';
 import Loading from '../components/Loading';
 import StatCard from '../components/StatCard';
@@ -8,8 +10,10 @@ import StatCard from '../components/StatCard';
 const typeLabel = { use: 'Used', produce: 'Produced', restock: 'Restocked' };
 
 export default function Dashboard() {
+  const location = useLocation();
   const [data, setData] = useState(null);  // null until the server answers
   const [error, setError] = useState('');
+  const accountRestored = Boolean(location.state?.accountRestored);
 
   // Runs once when the page opens
   useEffect(() => {
@@ -23,7 +27,11 @@ export default function Dashboard() {
 
   return (
     <div>
-      <h1 className="page-title">At a glance</h1>
+      <h1 className="page-title">{data.title || 'At a glance'}</h1>
+
+      {accountRestored && (
+        <Alert type="success">Welcome back! Your scheduled account deletion has been cancelled.</Alert>
+      )}
 
       <div className="stat-grid">
         <StatCard label="Materials" value={data.materialCount} />
@@ -45,8 +53,8 @@ export default function Dashboard() {
                   {data.lowStock.map((m) => (
                     <tr key={m.name}>
                       <td>{m.name}</td>
-                      <td>{m.stockQuantity} {m.unit}</td>
-                      <td>{m.lowStockLevel} {m.unit}</td>
+                      <td>{formatQuantity(m.stockQuantity, m.unit)}</td>
+                      <td>{formatQuantity(m.lowStockLevel, m.unit)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -88,7 +96,7 @@ export default function Dashboard() {
                     <td>{new Date(log.createdAt).toLocaleString()}</td>
                     <td><span className="pill">{typeLabel[log.type] || log.type}</span></td>
                     <td>{log.itemName}</td>
-                    <td>{log.quantity} {log.unit}</td>
+                    <td>{formatQuantity(log.quantity, log.unit)}</td>
                   </tr>
                 ))}
               </tbody>
