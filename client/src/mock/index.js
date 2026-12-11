@@ -1,13 +1,36 @@
 import * as data from './data';
 
 // In-memory copies so add/edit/delete work while testing
+let currentUser = { ...data.user, bakeryName: data.user.bakeryName || '' };
 let materials = data.materials.map((m) => ({ ...m }));
 let products = data.products.map((p) => ({ ...p }));
 let logs = data.logs.map((l) => ({ ...l }));   // in memory, so new activity shows up
 
 // Used to convert between units of the same category (like the real server will)
-const FACTOR = { g: 1, kg: 1000, ml: 1, litre: 1000, piece: 1, dozen: 12 };
-const CATEGORY = { g: 'weight', kg: 'weight', ml: 'volume', litre: 'volume', piece: 'count', dozen: 'count' };
+const FACTOR = {
+  g: 1,
+  kg: 1000,
+  lb: 453.592,
+  oz: 28.3495,
+  ml: 1,
+  l: 1000,
+  litre: 1000,
+  unit: 1,
+  piece: 1,
+  dozen: 12,
+};
+const CATEGORY = {
+  g: 'weight',
+  kg: 'weight',
+  lb: 'weight',
+  oz: 'weight',
+  ml: 'volume',
+  l: 'volume',
+  litre: 'volume',
+  unit: 'units',
+  piece: 'units',
+  dozen: 'units',
+};
 
 // Returns the first product whose recipe uses this material (or undefined)
 function productUsing(materialId) {
@@ -73,27 +96,79 @@ export function mockApi(path, method, body) {
   const id = parts[1];
 
   if (area === 'auth') {
-    if (id === 'me') return data.user;
+    if (id === 'me') return currentUser;
+    if (id === 'logout') return { message: 'Logged out' };
     if (id === 'password') {
       // Error case for testing: type "wrong" as the current password
       if (body && body.currentPassword === 'wrong') throw new Error('Current password is incorrect');
       return { message: 'Password changed' };
-    }    
+    }
     // Error case for testing: log in with password "wrong"
     if (id === 'login' && body && body.password === 'wrong') throw new Error('Wrong email or password');
-    return { token: 'mock-token', user: data.user }; // login and register
+    if (id === 'register' && body) {
+      currentUser = {
+        ...currentUser,
+        name: body.name || currentUser.name,
+        email: body.email || currentUser.email,
+        bakeryName: body.bakeryName || '',
+      };
+    }
+    return { token: 'mock-token', user: currentUser }; // login and register
+  }
+
+  if (area === 'profile') {
+    if (method === 'GET') return currentUser;
+    if (method === 'PUT' && id === 'password') {
+      if (body && body.currentPassword === 'wrong') throw new Error('Current password is incorrect');
+      return { message: 'Password changed.' };
+    }
+    if (method === 'PUT') {
+      const emailChanged = body?.email && body.email.trim().toLowerCase() !== currentUser.email.toLowerCase();
+      currentUser = {
+        ...currentUser,
+        ...(body?.name !== undefined ? { name: body.name } : {}),
+        ...(body?.bakeryName !== undefined ? { bakeryName: body.bakeryName } : {}),
+        ...(body?.email !== undefined ? { email: body.email } : {}),
+      };
+      return {
+        message: emailChanged ? 'Email updated. You have been logged out — please log in again.' : 'Profile updated',
+        requiresLogin: Boolean(emailChanged),
+        user: currentUser,
+      };
+    }
+    if (method === 'DELETE') {
+      return {
+        message: 'Your account will stay for 30 days and after 30 days it will be permanently deleted.',
+        requiresLogout: true,
+      };
+    }
   }
 
   if (area === 'materials') {
+    if (id === 'units') {
+      return {
+        categories: [
+          { category: 'weight', label: 'Weight', units: ['kg', 'g', 'lb', 'oz'] },
+          { category: 'volume', label: 'Volume', units: ['l', 'ml'] },
+          { category: 'units', label: 'Units', units: ['unit', 'dozen'] },
+        ],
+        map: { weight: ['kg', 'g', 'lb', 'oz'], volume: ['l', 'ml'], units: ['unit', 'dozen'] },
+      };
+    }
     if (method === 'GET') return id ? materials.find((m) => m._id === id) : [...materials];
     if (method === 'POST') {
-      const m = { ...body, _id: 'm' + Date.now(), averageCost: body.price / body.purchaseQuantity };
+      const m = {
+        ...body,
+        _id: 'm' + Date.now(),
+        stockQuantity: 0,
+        averageCost: 0,
+      };
       materials.push(m);
-      return m;
+      return { userEmail: currentUser.email, material: m };
     }
     if (method === 'PUT') {
       materials = materials.map((m) => (m._id === id ? { ...m, ...body } : m));
-      return materials.find((m) => m._id === id);
+      return { message: 'Material updated', material: materials.find((m) => m._id === id) };
     }
     if (method === 'DELETE') {
       const p = productUsing(id);
@@ -106,13 +181,13 @@ export function mockApi(path, method, body) {
   if (area === 'products') {
     if (method === 'GET') return id ? detail(products.find((p) => p._id === id)) : products.map(listRow);
     if (method === 'POST') {
-      const p = { ...body, _id: 'p' + Date.now() };
+      const p = { stockQuantity: 0, ...body, _id: 'p' + Date.now() };
       products.push(p);
-      return withCosts(p);
+      return { userEmail: currentUser.email, product: withCosts(p) };
     }
     if (method === 'PUT') {
       products = products.map((p) => (p._id === id ? { ...p, ...body } : p));
-      return products.find((p) => p._id === id);
+      return { message: 'Product updated', product: detail(products.find((p) => p._id === id)) };
     }
     if (method === 'DELETE') {
       products = products.filter((p) => p._id !== id);
@@ -122,19 +197,29 @@ export function mockApi(path, method, body) {
 
   if (area === 'dashboard') {
     return {
+      userEmail: currentUser.email,
+      bakeryName: currentUser.bakeryName || '',
+      title: currentUser.bakeryName ? `${currentUser.bakeryName} at a glance` : 'At a glance',
       materialCount: materials.length,
       productCount: products.length,
       lowStock: materials
         .filter((m) => m.stockQuantity > 0 && m.stockQuantity <= m.lowStockLevel)
         .map((m) => ({ name: m.name, unit: m.unit, stockQuantity: m.stockQuantity, lowStockLevel: m.lowStockLevel })),
       outOfStock: materials.filter((m) => m.stockQuantity === 0).map((m) => ({ name: m.name, unit: m.unit })),
-      recentLogs: logs.slice(0, 20),
+      recentLogs: logs.slice(0, 5),
     };
   }
 
   if (area === 'inventory') {
     if (method === 'GET') {
-      return { materials: [...materials], products: products.map(listRow), logs: logs.slice(0, 20) };
+      const invProducts = products.map((p) => ({
+        ...listRow(p),
+        recipeMaterials: p.recipe
+          .map((r) => materials.find((m) => m._id === r.material))
+          .filter(Boolean)
+          .map((m) => ({ _id: m._id, name: m.name, unit: m.unit })),
+      }));
+      return { materials: [...materials], products: invProducts, logs: logs.slice(0, 20) };
     }
 
     if (id === 'restock') {
@@ -179,9 +264,19 @@ export function mockApi(path, method, body) {
       });
       products = products.map((x) => (x._id === p._id ? { ...x, stockQuantity: x.stockQuantity + qty } : x));
 
-      const log = { type: 'produce', itemName: p.name, quantity: qty, unit: 'piece', note: '', createdAt: new Date().toISOString() };
+      const log = { type: 'produce', itemName: p.name, quantity: qty, unit: 'piece', note: body.note || '', createdAt: new Date().toISOString() };
       logs = [log, ...logs];
       return { product: products.find((x) => x._id === p._id), log };
+    }
+
+    if (id === 'sell') {
+      const p = products.find((x) => x._id === body.product);
+      const qty = Number(body.quantity);
+      if (!p) throw new Error('Product not found');
+      if (!qty || qty <= 0) throw new Error('Quantity sold must be more than 0');
+      if (qty > p.stockQuantity) throw new Error('Not enough ' + p.name + ' in stock: have ' + p.stockQuantity);
+      products = products.map((x) => (x._id === p._id ? { ...x, stockQuantity: x.stockQuantity - qty } : x));
+      return { message: 'Sale recorded', product: products.find((x) => x._id === p._id) };
     }
   }
 
