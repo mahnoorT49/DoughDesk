@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import './Landing.css';
 
 const lowStockRows = [
   { material: 'Butter', inStock: '0.4 kg', alertBelow: '1 kg' },
@@ -167,7 +166,6 @@ export default function Landing() {
             <a href="#features">Features</a>
             <a href="#how">How it works</a>
             <a href="#costing">Costing</a>
-            <Link to="/help">Help</Link>
           </nav>
 
           <div className="ld-header-actions">
@@ -403,11 +401,6 @@ export default function Landing() {
       <footer className="ld-footer">
         <div className="ld-container ld-footer-inner">
           <Link to="/" className="ld-brand">DoughDesk</Link>
-          <div className="ld-footer-links">
-            <Link to="/help">Help</Link>
-            <Link to="/login">Log in</Link>
-            <Link to="/register">Create account</Link>
-          </div>
           <div className="ld-footer-copy">© 2026 DoughDesk</div>
         </div>
       </footer>
