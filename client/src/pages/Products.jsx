@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { formatPKR } from '../utils/formatPKR';
 import Alert from '../components/Alert';
-import Loading from '../components/Loading';
+import { PageTableSkeleton } from '../components/Skeleton';
 import EmptyState from '../components/EmptyState';
 import ConfirmDialog from '../components/ConfirmDialog';
 import ProductForm from '../components/ProductForm';
@@ -41,7 +41,7 @@ export default function Products() {
   }
 
   if (!products) {
-    return notice ? <Alert type={notice.type}>{notice.text}</Alert> : <Loading />;
+    return notice ? <Alert type={notice.type} onClose={() => setNotice(null)}>{notice.text}</Alert> : <PageTableSkeleton columns={5} rows={5} />;
   }
 
   return (
@@ -53,8 +53,8 @@ export default function Products() {
       <div className="card">
         {products.length === 0 ? (
           <EmptyState
-            message="No products yet. Add your first product to see its cost."
-            actionLabel="Add Product"
+            message="No products yet. Register your first product to see its cost."
+            actionLabel="Register Product"
             onAction={() => setShowForm(true)}
           />
         ) : (
@@ -84,7 +84,7 @@ export default function Products() {
       </div>
 
       {products.length > 0 && (
-        <button className="btn-primary add-btn" onClick={() => setShowForm(true)}>Add Product</button>
+        <button className="btn-primary add-btn" onClick={() => setShowForm(true)}>Register Product</button>
       )}
 
       {(showForm || editing) && (

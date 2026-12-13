@@ -3,11 +3,11 @@ import { useLocation } from 'react-router-dom';
 import { api } from '../api';
 import { formatQuantity } from '../utils/units';
 import Alert from '../components/Alert';
-import Loading from '../components/Loading';
+import { DashboardSkeleton } from '../components/Skeleton';
 import StatCard from '../components/StatCard';
 
 // Log types are shown as friendlier words
-const typeLabel = { use: 'Used', produce: 'Produced', restock: 'Restocked' };
+const typeLabel = { use: 'Used', produce: 'Produced', restock: 'Restocked', sell: 'Sold' };
 
 export default function Dashboard() {
   const location = useLocation();
@@ -23,7 +23,7 @@ export default function Dashboard() {
   }, []);
 
   if (error) return <Alert type="error">{error}</Alert>;
-  if (!data) return <Loading />;
+  if (!data) return <DashboardSkeleton />;
 
   return (
     <div>

@@ -4,7 +4,7 @@ import { api } from '../api';
 import { formatPKR } from '../utils/formatPKR';
 import { formatQuantity } from '../utils/units';
 import Alert from '../components/Alert';
-import Loading from '../components/Loading';
+import { CostBreakdownSkeleton } from '../components/Skeleton';
 
 export default function CostBreakdown() {
   const { id } = useParams();
@@ -23,7 +23,7 @@ export default function CostBreakdown() {
       </div>
     );
   }
-  if (!data) return <Loading />;
+  if (!data) return <CostBreakdownSkeleton />;
 
   // All the numbers come from the server; we only show them
   const { product, lines, warnings, materialCost, labourCost, otherCosts, totalCost, costPerUnit, sellingPrice, profitPerUnit } = data;

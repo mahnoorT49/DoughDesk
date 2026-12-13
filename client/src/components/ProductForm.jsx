@@ -4,7 +4,7 @@ import { api } from '../api';
 import { DEFAULT_UNIT_MAP, UNITS, blockDecimalKey, fetchUnitCategories, isWholeNumber, sameCategoryUnits } from '../utils/units';
 import Modal from './Modal';
 import Alert from './Alert';
-import Loading from './Loading';
+import { FormSkeleton } from './Skeleton';
 import Field from './FormField';
 
 // Pass `product` (either summary with _id or full detail) to edit, or omit to add.
@@ -135,13 +135,13 @@ export default function ProductForm({ product, onClose, onSaved }) {
     }
   }
 
-  const title = isEdit ? 'Edit Product' : 'Add Product';
+  const title = isEdit ? 'Edit Product' : 'Register Product';
 
   // Still loading the materials or product detail (or they failed to load)
   if (!materials || !ready) {
     return (
       <Modal title={title} onClose={onClose} wide>
-        {error ? <Alert type="error">{error}</Alert> : <Loading />}
+        {error ? <Alert type="error" onClose={() => setError('')}>{error}</Alert> : <FormSkeleton rows={5} showRecipe />}
       </Modal>
     );
   }
@@ -245,7 +245,7 @@ export default function ProductForm({ product, onClose, onSaved }) {
 
         <div className="form-submit">
           <button className="btn-primary" disabled={busy}>
-            {busy ? 'Saving...' : isEdit ? 'Save Changes' : 'Add Product'}
+            {busy ? 'Saving...' : isEdit ? 'Save Changes' : 'Register Product'}
           </button>
         </div>
       </form>

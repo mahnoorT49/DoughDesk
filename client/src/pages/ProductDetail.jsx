@@ -4,7 +4,7 @@ import { api } from '../api';
 import { formatPKR } from '../utils/formatPKR';
 import { formatQuantity } from '../utils/units';
 import Alert from '../components/Alert';
-import Loading from '../components/Loading';
+import { ProductDetailSkeleton } from '../components/Skeleton';
 import ProductForm from '../components/ProductForm';
 
 export default function ProductDetail() {
@@ -29,7 +29,7 @@ export default function ProductDetail() {
       </div>
     );
   }
-  if (!product) return <Loading />;
+  if (!product) return <ProductDetailSkeleton />;
 
   return (
     <div className="page">
