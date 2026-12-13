@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { formatPKR } from '../utils/formatPKR';
+import { round2 } from '../utils/units';
 import Alert from '../components/Alert';
 import { PageTableSkeleton } from '../components/Skeleton';
 import EmptyState from '../components/EmptyState';
@@ -67,7 +68,7 @@ export default function Products() {
                 {products.map((p) => (
                   <tr key={p._id}>
                     <td>{p.name}</td>
-                    <td>{p.stockQuantity}</td>
+                    <td>{round2(p.stockQuantity)}</td>
                     <td>{formatPKR(p.costPerUnit)}</td>
                     <td>{formatPKR(p.sellingPrice)}</td>
                     <td className="actions">

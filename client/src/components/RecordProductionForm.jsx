@@ -178,8 +178,8 @@ export default function RecordProductionForm({ products, onClose, onDone }) {
                   <div>
                     <label htmlFor={'waste-qty-' + w.key}>Wasted</label>
                     <input id={'waste-qty-' + w.key} type="number"
-                      min={w.unit === 'unit' ? '1' : '0.001'}
-                      step={w.unit === 'unit' ? '1' : '0.001'}
+                      min={w.unit === 'unit' ? '1' : '0.01'}
+                      step={w.unit === 'unit' ? '1' : '0.01'}
                       onKeyDown={w.unit === 'unit' ? blockDecimalKey : undefined}
                       required
                       value={w.quantity} onChange={(e) => changeWastageRow(w.key, 'quantity', e.target.value)} />

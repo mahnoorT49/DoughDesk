@@ -41,20 +41,19 @@ export function blockDecimalKey(e) {
   }
 }
 
-// Formats quantities; for "dozen", rounds to 2 digits and shows equivalent units in brackets
+// Formats quantities rounded to at most 2 decimal places; for "dozen", also shows equivalent units in brackets
 export function formatQuantity(value, unit, { showUnit = true } = {}) {
   const n = Number(value);
   if (!Number.isFinite(n)) return showUnit && unit ? `${value} ${unit}` : String(value);
 
+  const rounded = round2(n);
   if (unit === 'dozen') {
-    const rounded = round2(n);
     const unitsCount = round2(n * 12);
     const base = showUnit ? `${rounded} dozen` : String(rounded);
     return `${base} (${unitsCount} ${unitsCount === 1 ? 'unit' : 'units'})`;
   }
 
-  const cleaned = Math.round((n + Number.EPSILON) * 1000) / 1000;
-  return showUnit && unit ? `${cleaned} ${unit}` : String(cleaned);
+  return showUnit && unit ? `${rounded} ${unit}` : String(rounded);
 }
 
 // sameCategoryUnits('kg', unitMap) gives ['kg', 'g', 'lb', 'oz']

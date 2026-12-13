@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { DEFAULT_UNIT_MAP, UNITS, blockDecimalKey, fetchUnitCategories, isWholeNumber, sameCategoryUnits } from '../utils/units';
+import { DEFAULT_UNIT_MAP, UNITS, blockDecimalKey, fetchUnitCategories, isWholeNumber, round2, sameCategoryUnits } from '../utils/units';
 import Modal from './Modal';
 import Alert from './Alert';
 import { FormSkeleton } from './Skeleton';
@@ -46,15 +46,15 @@ export default function ProductForm({ product, onClose, onSaved }) {
           setForm({
             name: detail.name || '',
             productionQuantity: detail.productionQuantity ?? '',
-            labourCost: detail.labourCost ?? 0,
-            otherCosts: detail.otherCosts ?? 0,
-            profitPercentage: detail.profitPercentage ?? 0,
+            labourCost: detail.labourCost != null ? round2(detail.labourCost) : 0,
+            otherCosts: detail.otherCosts != null ? round2(detail.otherCosts) : 0,
+            profitPercentage: detail.profitPercentage != null ? round2(detail.profitPercentage) : 0,
           });
 
           const loadedRows = (detail.recipe || []).map((r, idx) => ({
             key: idx,
             material: typeof r.material === 'object' ? r.material._id : r.material,
-            quantityUsed: r.quantityUsed ?? r.quantity ?? '',
+            quantityUsed: (r.quantityUsed ?? r.quantity) != null ? round2(r.quantityUsed ?? r.quantity) : '',
             unit: r.unit || '',
           }));
           nextKey.current = loadedRows.length + 1;
@@ -222,8 +222,8 @@ export default function ProductForm({ product, onClose, onSaved }) {
                 <div>
                   <label htmlFor={'qty-' + r.key}>Quantity</label>
                   <input id={'qty-' + r.key} type="number"
-                    min={r.unit === 'unit' ? '1' : '0.001'}
-                    step={r.unit === 'unit' ? '1' : '0.001'}
+                    min={r.unit === 'unit' ? '1' : '0.01'}
+                    step={r.unit === 'unit' ? '1' : '0.01'}
                     onKeyDown={r.unit === 'unit' ? blockDecimalKey : undefined}
                     required
                     value={r.quantityUsed} onChange={(e) => changeRow(r.key, 'quantityUsed', e.target.value)} />

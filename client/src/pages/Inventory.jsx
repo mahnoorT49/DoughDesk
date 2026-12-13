@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { formatPKR, formatCostPerUnit } from '../utils/formatPKR';
-import { formatQuantity } from '../utils/units';
+import { formatQuantity, round2 } from '../utils/units';
 import Alert from '../components/Alert';
 import { InventorySkeleton } from '../components/Skeleton';
 import EmptyState from '../components/EmptyState';
@@ -99,7 +99,7 @@ export default function Inventory() {
                 {data.products.map((p) => (
                   <tr key={p._id}>
                     <td>{p.name}</td>
-                    <td>{p.stockQuantity}</td>
+                    <td>{round2(p.stockQuantity)}</td>
                     <td>{formatPKR(p.costPerUnit)}</td>
                     <td>{formatPKR(p.sellingPrice)}</td>
                     <td className="actions">

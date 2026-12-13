@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
-import { UNITS, blockDecimalKey, fetchUnitCategories, isWholeNumber } from '../utils/units';
+import { UNITS, blockDecimalKey, fetchUnitCategories, isWholeNumber, round2 } from '../utils/units';
 import Modal from './Modal';
 import Alert from './Alert';
 import Field from './FormField';
@@ -13,7 +13,7 @@ export default function MaterialForm({ material, onClose, onSaved }) {
   const [form, setForm] = useState({
     name: material?.name || '',
     unit: material?.unit || '',
-    lowStockLevel: material?.lowStockLevel ?? 0,
+    lowStockLevel: material?.lowStockLevel != null ? round2(material.lowStockLevel) : 0,
   });
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
@@ -35,7 +35,7 @@ export default function MaterialForm({ material, onClose, onSaved }) {
           setForm({
             name: detail.name || '',
             unit: detail.unit || '',
-            lowStockLevel: detail.lowStockLevel ?? 0,
+            lowStockLevel: detail.lowStockLevel != null ? round2(detail.lowStockLevel) : 0,
           });
         }
         setReady(true);
@@ -122,7 +122,7 @@ export default function MaterialForm({ material, onClose, onSaved }) {
             name="lowStockLevel"
             type="number"
             min="0"
-            step={wholeOnly ? '1' : '0.001'}
+            step={wholeOnly ? '1' : '0.01'}
             onKeyDown={wholeOnly ? blockDecimalKey : undefined}
             required
             value={form.lowStockLevel}

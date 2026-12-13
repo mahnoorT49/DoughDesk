@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { api } from '../api';
 import { formatPKR } from '../utils/formatPKR';
 import Alert from '../components/Alert';
-import { TableSkeleton } from '../components/Skeleton';
 import cinnamonRoll from '../assets/cinnamon-roll.png';
 
 const PAGE_SIZE = 10;
@@ -64,14 +63,11 @@ export default function Prices() {
 
         <Alert type="error" onClose={() => setError('')}>{error}</Alert>
 
-        {/* Searching stores loader + skeleton */}
+        {/* Cinnamon roll loader */}
         {loading && (
-          <>
-            <div className="price-loader">
-              <img src={cinnamonRoll} alt="Loading" className="cinnamon-spinner" />
-            </div>
-            <TableSkeleton columns={4} rows={5} />
-          </>
+          <div className="price-loader" aria-busy="true" aria-label="Loading prices">
+            <img src={cinnamonRoll} alt="Loading" className="cinnamon-spinner" />
+          </div>
         )}
 
         {!loading && !result && !error && (
