@@ -1,5 +1,5 @@
 // routes/crud.js
-// Pure CRUD route wiring directly to the untouched original controllers (no business logic).
+// Pure internal CRUD route wiring directly to the untouched original controllers (no business logic).
 import { Router } from 'express';
 import reqAuth from '../config/auth_handler.js';
 import MaterialController from '../controllers/MaterialController.js';
@@ -8,6 +8,20 @@ import StockLogController from '../controllers/StockLogController.js';
 
 const CrudRoutes = Router();
 CrudRoutes.use('/', reqAuth);
+
+// Always bind CRUD operations to the verified JWT userId so one user can never access another user's data
+CrudRoutes.use((req, res, next) => {
+	Object.defineProperty(req, 'query', {
+		value: { ...req.query, user: req.userId },
+		writable: true,
+		configurable: true,
+		enumerable: true,
+	});
+	if (req.body && typeof req.body === 'object') {
+		req.body.user = req.userId;
+	}
+	next();
+});
 
 // Materials CRUD
 CrudRoutes.get('/materials', (req, res) => {
@@ -29,8 +43,7 @@ CrudRoutes.delete('/products', (req, res) => ProductController.deleteProduct(req
 
 // StockLogs CRUD
 CrudRoutes.get('/stocklogs', (req, res) => {
-	if (req.query.id) StockLogController.readStockLogById(req, res);
-	else if (req.query.type) StockLogController.readStockLogByType(req, res);
+	if (req.query.type) StockLogController.readStockLogByType(req, res);
 	else StockLogController.readStockLog(req, res);
 });
 CrudRoutes.post('/stocklogs', (req, res) => StockLogController.createStockLog(req, res));

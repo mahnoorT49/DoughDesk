@@ -111,7 +111,7 @@ export async function updateProfile(req, res) {
 		};
 
 		if (emailChanged) {
-			clearSession();
+			clearSession(req.userId);
 			return res.status(200).json({
 				message: 'Email updated. You have been logged out — please log in again.',
 				requiresLogin: true,
@@ -187,7 +187,7 @@ export async function deleteAccount(req, res) {
 			{ upsert: true, new: true }
 		);
 
-		clearSession();
+		clearSession(req.userId);
 		res.status(200).json({
 			message: 'Your account will stay for 30 days and after 30 days it will be permanently deleted.',
 			scheduledDeletionAt,

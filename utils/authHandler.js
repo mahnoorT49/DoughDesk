@@ -160,6 +160,15 @@ export async function getCurrentUser(req, res) {
  * POST /api/auth/logout
  */
 export function logoutUser(req, res) {
-	clearSession();
+	const header = req.headers.authorization || '';
+	const token = header.startsWith('Bearer ') ? header.slice(7) : null;
+	if (token && process.env.JWT_SECRET) {
+		try {
+			const payload = jsonwebtoken.verify(token, process.env.JWT_SECRET);
+			if (payload?.id) clearSession(payload.id);
+		} catch {
+			// ignore expired/invalid tokens on logout
+		}
+	}
 	res.status(200).json({ message: 'Logged out' });
 }

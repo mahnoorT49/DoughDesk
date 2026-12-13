@@ -5,7 +5,7 @@ import mongoose from 'mongoose';
 import User from '../models/User.js';
 import { buildDashboard } from '../services/dashboardService.js';
 import { getBaseUrl, crudRequest } from './apiClient.js';
-import { getSessionEmail, getSessionBakeryName } from './session.js';
+import { getSession, getSessionEmail } from './session.js';
 
 export async function fetchUserMaterials(baseUrl, userId, authHeader) {
 	return crudRequest(`${baseUrl}/api/crud/materials?user=${encodeURIComponent(userId)}`, { authHeader });
@@ -20,8 +20,8 @@ export async function fetchUserStockLogs(baseUrl, userId, authHeader) {
 }
 
 async function resolveBakeryName(userId) {
-	const sessionBakery = getSessionBakeryName();
-	if (sessionBakery) return sessionBakery;
+	const userSession = getSession(userId);
+	if (userSession) return userSession.bakeryName || '';
 
 	const canQueryUser = mongoose.connection.readyState === 1 || User.findById !== mongoose.Model.findById;
 	if (!canQueryUser) return '';
@@ -38,7 +38,7 @@ export async function getDashboard(req, res) {
 		const baseUrl = getBaseUrl(req);
 		const authHeader = req.headers.authorization || '';
 		const userId = req.userId;
-		const userEmail = req.userEmail || getSessionEmail();
+		const userEmail = req.userEmail || getSessionEmail(userId);
 
 		const [materials, products, stockLogs, bakeryName] = await Promise.all([
 			fetchUserMaterials(baseUrl, userId, authHeader),

@@ -121,7 +121,7 @@ export async function registerMaterial(req, res) {
 		});
 
 		res.status(201).json({
-			userEmail: req.userEmail || getSessionEmail(),
+			userEmail: req.userEmail || getSessionEmail(req.userId),
 			material: formatMaterial(created),
 		});
 	} catch (error) {
@@ -218,7 +218,7 @@ export async function removeMaterial(req, res) {
  */
 export async function materialRestockHandler(req, res) {
 	try {
-		const { material: rawMaterial, name, quantity, unit, cost } = req.body || {};
+		const { material: rawMaterial, name, quantity, unit, cost, note } = req.body || {};
 		const baseUrl = getBaseUrl(req);
 		const authHeader = req.headers.authorization || '';
 		const materials = await fetchMaterialsForUser(baseUrl, req.userId, authHeader);
@@ -260,6 +260,20 @@ export async function materialRestockHandler(req, res) {
 			}
 		);
 
+		const restockLog = await crudRequest(`${baseUrl}/api/crud/stocklogs`, {
+			method: 'POST',
+			authHeader,
+			body: {
+				user: req.userId,
+				type: 'restock',
+				material: target._id,
+				quantity: restockQty,
+				unit: chosenUnit,
+				quantityInStockUnit: round3(added),
+				note: note || `Restocked ${target.name} (PKR ${totalPaid})`,
+			},
+		});
+
 		const updatedList = await fetchMaterialsForUser(baseUrl, req.userId, authHeader);
 		const updated = updatedList.find((m) => String(m._id) === String(target._id)) || {
 			...target,
@@ -272,6 +286,15 @@ export async function materialRestockHandler(req, res) {
 			message: 'Stock added',
 			addedInBaseUnit: round3(added),
 			material: formatMaterial(updated),
+			log: {
+				_id: restockLog._id,
+				type: 'restock',
+				itemName: target.name,
+				quantity: restockQty,
+				unit: chosenUnit,
+				note: restockLog.note,
+				createdAt: restockLog.createdAt,
+			},
 		});
 	} catch (error) {
 		res.status(error.status || 500).json({ message: error.message || 'Server Error' });

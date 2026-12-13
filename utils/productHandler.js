@@ -195,7 +195,7 @@ export async function registerProduct(req, res) {
 		});
 
 		res.status(201).json({
-			userEmail: req.userEmail || getSessionEmail(),
+			userEmail: req.userEmail || getSessionEmail(req.userId),
 			product: formatProductDetail(created, materials),
 		});
 	} catch (error) {

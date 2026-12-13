@@ -76,7 +76,7 @@ export async function exportUserData(req, res) {
 			}));
 
 		res.status(200).json({
-			userEmail: req.userEmail || getSessionEmail(),
+			userEmail: req.userEmail || getSessionEmail(req.userId),
 			exportedAt: new Date().toISOString(),
 			materials,
 			products,
