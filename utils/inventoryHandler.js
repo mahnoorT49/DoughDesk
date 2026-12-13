@@ -203,7 +203,7 @@ export async function recordProduction(req, res) {
  */
 export async function sellProduct(req, res) {
 	try {
-		const { product: rawProduct, quantity } = req.body || {};
+		const { product: rawProduct, quantity, note } = req.body || {};
 		const baseUrl = getBaseUrl(req);
 		const authHeader = req.headers.authorization || '';
 		const userQuery = encodeURIComponent(req.userId);
@@ -233,12 +233,35 @@ export async function sellProduct(req, res) {
 			}
 		);
 
+		const sellLog = await crudRequest(`${baseUrl}/api/crud/stocklogs`, {
+			method: 'POST',
+			authHeader,
+			body: {
+				user: req.userId,
+				type: 'sell',
+				product: product._id,
+				quantity: soldQty,
+				unit: 'piece',
+				quantityInStockUnit: soldQty,
+				note,
+			},
+		});
+
 		res.status(200).json({
 			message: 'Sale recorded',
 			product: {
 				_id: product._id,
 				name: product.name,
 				stockQuantity: newStock,
+			},
+			log: {
+				_id: sellLog._id,
+				type: 'sell',
+				itemName: product.name,
+				quantity: soldQty,
+				unit: 'piece',
+				note: sellLog.note,
+				createdAt: sellLog.createdAt,
 			},
 		});
 	} catch (error) {

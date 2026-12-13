@@ -9,7 +9,6 @@ import { connectToMongoDB } from './config/db.js';
 import User from './models/User.js';
 import AuthRoutes from './routes/auth.js';
 import CostingRoutes from './routes/costing.js';
-import CrudRoutes from './routes/crud.js';
 import DashboardRoutes from './routes/dashboard.js';
 import InventoryRoutes from './routes/inventory.js';
 import MaterialRoutes from './routes/material.js';
@@ -70,7 +69,6 @@ export function createApp() {
 
 	app.use('/api/auth', AuthRoutes);
 	app.use('/api/costing', CostingRoutes);
-	app.use('/api/crud', CrudRoutes);
 	app.use('/api/dashboard', DashboardRoutes);
 	app.use('/api/inventory', InventoryRoutes);
 	app.use('/api/materials', MaterialRoutes);

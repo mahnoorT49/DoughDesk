@@ -5,11 +5,22 @@ import reqAuth from '../config/auth_handler.js';
 const StockLogRoutes = Router();
 StockLogRoutes.use('/', reqAuth);
 
-StockLogRoutes.get('/', (req, res) => {
-	if (req.query.id) {
-		StockLogController.readStockLogById(req, res);
+// Enforce user isolation on all direct stocklog endpoints (overrides Express 5 req.query getter)
+StockLogRoutes.use((req, res, next) => {
+	Object.defineProperty(req, 'query', {
+		value: { ...req.query, user: req.userId },
+		writable: true,
+		configurable: true,
+		enumerable: true,
+	});
+	if (req.body && typeof req.body === 'object') {
+		req.body.user = req.userId;
 	}
-	else if (req.query.type) {
+	next();
+});
+
+StockLogRoutes.get('/', (req, res) => {
+	if (req.query.type) {
 		StockLogController.readStockLogByType(req, res);
 	}
 	else {
