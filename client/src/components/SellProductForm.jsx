@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
+import { round2 } from '../utils/units';
 import Modal from './Modal';
 import Alert from './Alert';
 import Field from './FormField';
@@ -52,13 +53,13 @@ export default function SellProductForm({ products, initialProduct = null, onClo
             <option value="">Select product</option>
             {products.map((p) => (
               <option key={p._id} value={p._id}>
-                {p.name} (in stock: {p.stockQuantity})
+                {p.name} (in stock: {round2(p.stockQuantity)})
               </option>
             ))}
           </select>
         </Field>
 
-        <Field id="sell-quantity" label="Quantity sold:" suffix={selected ? `/${selected.stockQuantity}` : ''}>
+        <Field id="sell-quantity" label="Quantity sold:" suffix={selected ? `/${round2(selected.stockQuantity)}` : ''}>
           <input
             id="sell-quantity"
             name="quantity"

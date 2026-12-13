@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { formatPKR } from '../utils/formatPKR';
-import { formatQuantity } from '../utils/units';
+import { formatQuantity, round2 } from '../utils/units';
 import Alert from '../components/Alert';
-import Loading from '../components/Loading';
+import { CostBreakdownSkeleton } from '../components/Skeleton';
 
 export default function CostBreakdown() {
   const { id } = useParams();
@@ -23,7 +23,7 @@ export default function CostBreakdown() {
       </div>
     );
   }
-  if (!data) return <Loading />;
+  if (!data) return <CostBreakdownSkeleton />;
 
   // All the numbers come from the server; we only show them
   const { product, lines, warnings, materialCost, labourCost, otherCosts, totalCost, costPerUnit, sellingPrice, profitPerUnit } = data;
@@ -70,7 +70,7 @@ export default function CostBreakdown() {
           <h3>Cost per unit</h3>
           <div className="big-number">{formatPKR(costPerUnit)}</div>
           {costPerUnit !== null && product.productionQuantity ? (
-            <p>Total cost {formatPKR(totalCost)} divided by {product.productionQuantity} units per batch.</p>
+            <p>Total cost {formatPKR(totalCost)} divided by {round2(product.productionQuantity)} units per batch.</p>
           ) : (
             <p>The cost per unit cannot be worked out yet.</p>
           )}
@@ -78,7 +78,7 @@ export default function CostBreakdown() {
           {/* Shown only when the product has a selling price */}
           {sellingPrice != null && (
             <dl className="details">
-              {product.profitPercentage != null && (<><dt>Profit percentage</dt><dd>{product.profitPercentage}%</dd></>)}
+              {product.profitPercentage != null && (<><dt>Profit percentage</dt><dd>{round2(product.profitPercentage)}%</dd></>)}
               <dt>Selling price</dt><dd>{formatPKR(sellingPrice)}</dd>
               <dt>Profit per unit</dt><dd>{formatPKR(profitPerUnit)}</dd>
             </dl>

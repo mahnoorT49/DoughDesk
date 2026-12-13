@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
-import { DEFAULT_UNIT_MAP, UNITS, blockDecimalKey, fetchUnitCategories, isWholeNumber, sameCategoryUnits } from '../utils/units';
+import { DEFAULT_UNIT_MAP, UNITS, blockDecimalKey, fetchUnitCategories, isWholeNumber, round2, sameCategoryUnits } from '../utils/units';
 import Modal from './Modal';
 import Alert from './Alert';
-import Loading from './Loading';
+import { FormSkeleton } from './Skeleton';
 import Field from './FormField';
 
 // Pass `product` (either summary with _id or full detail) to edit, or omit to add.
@@ -46,15 +46,15 @@ export default function ProductForm({ product, onClose, onSaved }) {
           setForm({
             name: detail.name || '',
             productionQuantity: detail.productionQuantity ?? '',
-            labourCost: detail.labourCost ?? 0,
-            otherCosts: detail.otherCosts ?? 0,
-            profitPercentage: detail.profitPercentage ?? 0,
+            labourCost: detail.labourCost != null ? round2(detail.labourCost) : 0,
+            otherCosts: detail.otherCosts != null ? round2(detail.otherCosts) : 0,
+            profitPercentage: detail.profitPercentage != null ? round2(detail.profitPercentage) : 0,
           });
 
           const loadedRows = (detail.recipe || []).map((r, idx) => ({
             key: idx,
             material: typeof r.material === 'object' ? r.material._id : r.material,
-            quantityUsed: r.quantityUsed ?? r.quantity ?? '',
+            quantityUsed: (r.quantityUsed ?? r.quantity) != null ? round2(r.quantityUsed ?? r.quantity) : '',
             unit: r.unit || '',
           }));
           nextKey.current = loadedRows.length + 1;
@@ -135,13 +135,13 @@ export default function ProductForm({ product, onClose, onSaved }) {
     }
   }
 
-  const title = isEdit ? 'Edit Product' : 'Add Product';
+  const title = isEdit ? 'Edit Product' : 'Register Product';
 
   // Still loading the materials or product detail (or they failed to load)
   if (!materials || !ready) {
     return (
       <Modal title={title} onClose={onClose} wide>
-        {error ? <Alert type="error">{error}</Alert> : <Loading />}
+        {error ? <Alert type="error" onClose={() => setError('')}>{error}</Alert> : <FormSkeleton rows={5} showRecipe />}
       </Modal>
     );
   }
@@ -222,8 +222,8 @@ export default function ProductForm({ product, onClose, onSaved }) {
                 <div>
                   <label htmlFor={'qty-' + r.key}>Quantity</label>
                   <input id={'qty-' + r.key} type="number"
-                    min={r.unit === 'unit' ? '1' : '0.001'}
-                    step={r.unit === 'unit' ? '1' : '0.001'}
+                    min={r.unit === 'unit' ? '1' : '0.01'}
+                    step={r.unit === 'unit' ? '1' : '0.01'}
                     onKeyDown={r.unit === 'unit' ? blockDecimalKey : undefined}
                     required
                     value={r.quantityUsed} onChange={(e) => changeRow(r.key, 'quantityUsed', e.target.value)} />
@@ -245,7 +245,7 @@ export default function ProductForm({ product, onClose, onSaved }) {
 
         <div className="form-submit">
           <button className="btn-primary" disabled={busy}>
-            {busy ? 'Saving...' : isEdit ? 'Save Changes' : 'Add Product'}
+            {busy ? 'Saving...' : isEdit ? 'Save Changes' : 'Register Product'}
           </button>
         </div>
       </form>

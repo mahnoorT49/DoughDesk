@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { formatPKR } from '../utils/formatPKR';
-import { formatQuantity } from '../utils/units';
+import { formatQuantity, round2 } from '../utils/units';
 import Alert from '../components/Alert';
-import Loading from '../components/Loading';
+import { ProductDetailSkeleton } from '../components/Skeleton';
 import ProductForm from '../components/ProductForm';
 
 export default function ProductDetail() {
@@ -29,7 +29,7 @@ export default function ProductDetail() {
       </div>
     );
   }
-  if (!product) return <Loading />;
+  if (!product) return <ProductDetailSkeleton />;
 
   return (
     <div className="page">
@@ -39,12 +39,12 @@ export default function ProductDetail() {
 
       <div className="card">
         <dl className="details">
-          <dt>In stock</dt><dd>{product.stockQuantity}</dd>
-          <dt>Units per batch</dt><dd>{product.productionQuantity}</dd>
+          <dt>In stock</dt><dd>{round2(product.stockQuantity)}</dd>
+          <dt>Units per batch</dt><dd>{round2(product.productionQuantity)}</dd>
           <dt>Labour cost</dt><dd>{formatPKR(product.labourCost)}</dd>
           <dt>Other costs</dt><dd>{formatPKR(product.otherCosts)}</dd>
           <dt>Cost per unit</dt><dd>{formatPKR(product.costPerUnit)}</dd>
-          <dt>Profit percentage</dt><dd>{product.profitPercentage}%</dd>
+          <dt>Profit percentage</dt><dd>{round2(product.profitPercentage)}%</dd>
           <dt>Selling price</dt><dd>{formatPKR(product.sellingPrice)}</dd>
         </dl>
       </div>

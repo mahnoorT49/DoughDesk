@@ -223,10 +223,97 @@ td { padding: 7px 8px; border-bottom: 1px solid var(--heading); font-size: 16px;
 .modal-close { font-size: 28px; color: var(--heading); margin-top: 2px; }
 .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
 
-/* ---------- 9. Empty state and loading ---------- */
+/* ---------- 9. Empty state, loading, skeletons & pagination ---------- */
 .empty-state { text-align: center; padding: 30px 10px; color: var(--text); }
 .empty-state p { font-size: 17px; }
 .loading { padding: 30px 10px; text-align: center; }
+
+@keyframes skeletonShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton {
+  display: inline-block;
+  vertical-align: middle;
+  background: linear-gradient(90deg, rgba(219, 201, 185, 0.36) 25%, rgba(252, 244, 231, 0.64) 50%, rgba(219, 201, 185, 0.36) 75%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 2.5s ease-in-out infinite;
+}
+
+.stat-card .skeleton,
+.cost-card .skeleton,
+.modal .skeleton {
+  background: linear-gradient(90deg, rgba(121, 74, 48, 0.12) 25%, rgba(255, 255, 255, 0.28) 50%, rgba(121, 74, 48, 0.12) 75%);
+  background-size: 200% 100%;
+}
+
+.skeleton-pair { display: contents; }
+.skeleton-add-btn { pointer-events: none; }
+
+@keyframes cinnamonSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.price-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px 12px 20px;
+  text-align: center;
+}
+
+.price-loader-text {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--heading);
+  margin: 0;
+}
+
+.cinnamon-spinner {
+  width: 68px;
+  height: 68px;
+  object-fit: contain;
+  animation: cinnamonSpin 1.6s linear infinite;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 16px;
+}
+
+.pagination-info {
+  font-size: 14px;
+  color: var(--text);
+  opacity: 0.85;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pagination-controls .btn-primary.btn-small,
+.pagination-controls .btn-secondary.btn-small {
+  margin-right: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .cinnamon-spinner {
+    animation: none;
+  }
+}
 
 /* ---------- 10. Stat cards ---------- */
 .stat-grid {

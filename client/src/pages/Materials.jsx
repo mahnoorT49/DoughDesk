@@ -3,7 +3,7 @@ import { api } from '../api';
 import { formatCostPerUnit } from '../utils/formatPKR';
 import { formatQuantity } from '../utils/units';
 import Alert from '../components/Alert';
-import Loading from '../components/Loading';
+import { PageTableSkeleton } from '../components/Skeleton';
 import EmptyState from '../components/EmptyState';
 import ConfirmDialog from '../components/ConfirmDialog';
 import MaterialForm from '../components/MaterialForm';
@@ -43,7 +43,7 @@ export default function Materials() {
   }
 
   if (!materials) {
-    return notice ? <Alert type={notice.type}>{notice.text}</Alert> : <Loading />;
+    return notice ? <Alert type={notice.type} onClose={() => setNotice(null)}>{notice.text}</Alert> : <PageTableSkeleton columns={6} rows={5} />;
   }
 
   return (
@@ -55,8 +55,8 @@ export default function Materials() {
       <div className="card">
         {materials.length === 0 ? (
           <EmptyState
-            message="No materials yet. Add your first ingredient to get started."
-            actionLabel="Add Material"
+            message="No materials yet. Register your first ingredient to get started."
+            actionLabel="Register Material"
             onAction={() => setShowForm(true)}
           />
         ) : (
@@ -87,7 +87,7 @@ export default function Materials() {
 
       {/* Top-right on desktop, below the table on phone (CSS decides). Hidden when the empty state has its own button. */}
       {materials.length > 0 && (
-        <button className="btn-primary add-btn" onClick={() => setShowForm(true)}>Add Material</button>
+        <button className="btn-primary add-btn" onClick={() => setShowForm(true)}>Register Material</button>
       )}
 
       {(showForm || editing) && (

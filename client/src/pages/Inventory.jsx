@@ -2,16 +2,16 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { formatPKR, formatCostPerUnit } from '../utils/formatPKR';
-import { formatQuantity } from '../utils/units';
+import { formatQuantity, round2 } from '../utils/units';
 import Alert from '../components/Alert';
-import Loading from '../components/Loading';
+import { InventorySkeleton } from '../components/Skeleton';
 import EmptyState from '../components/EmptyState';
 import RecordProductionForm from '../components/RecordProductionForm';
 import AddStockForm from '../components/AddStockForm';
 import SellProductForm from '../components/SellProductForm';
 
 // Log types are shown as friendlier words
-const typeLabel = { use: 'Used', produce: 'Produced', restock: 'Restocked' };
+const typeLabel = { use: 'Used', produce: 'Produced', restock: 'Restocked', sell: 'Sold' };
 
 export default function Inventory() {
   const navigate = useNavigate();
@@ -38,7 +38,7 @@ export default function Inventory() {
   }
 
   if (!data) {
-    return notice ? <Alert type={notice.type}>{notice.text}</Alert> : <Loading />;
+    return notice ? <Alert type={notice.type} onClose={() => setNotice(null)}>{notice.text}</Alert> : <InventorySkeleton />;
   }
 
   return (
@@ -99,7 +99,7 @@ export default function Inventory() {
                 {data.products.map((p) => (
                   <tr key={p._id}>
                     <td>{p.name}</td>
-                    <td>{p.stockQuantity}</td>
+                    <td>{round2(p.stockQuantity)}</td>
                     <td>{formatPKR(p.costPerUnit)}</td>
                     <td>{formatPKR(p.sellingPrice)}</td>
                     <td className="actions">

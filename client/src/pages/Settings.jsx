@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api';
 import { toCsv, downloadFile } from '../utils/csv';
+import { round2 } from '../utils/units';
 import { ACCENTS, getAppearance, saveAppearance } from '../utils/appearance';
 import Alert from '../components/Alert';
 import ConfirmDialog from '../components/ConfirmDialog';
@@ -29,9 +30,9 @@ function buildCsv(kind, data) {
     return toCsv(materials, [
       { header: 'Name', get: (m) => m.name },
       { header: 'Unit', get: (m) => m.unit },
-      { header: 'Cost per unit (PKR)', get: (m) => m.averageCost },
-      { header: 'In stock', get: (m) => m.stockQuantity },
-      { header: 'Alert below', get: (m) => m.lowStockLevel },
+      { header: 'Cost per unit (PKR)', get: (m) => round2(m.averageCost) },
+      { header: 'In stock', get: (m) => round2(m.stockQuantity) },
+      { header: 'Alert below', get: (m) => round2(m.lowStockLevel) },
     ]);
   }
 
@@ -44,11 +45,11 @@ function buildCsv(kind, data) {
     });
     return toCsv(rows, [
       { header: 'Product', get: (r) => r.p.name },
-      { header: 'Units per batch', get: (r) => r.p.productionQuantity },
-      { header: 'Labour cost (PKR)', get: (r) => r.p.labourCost },
-      { header: 'Other costs (PKR)', get: (r) => r.p.otherCosts },
+      { header: 'Units per batch', get: (r) => round2(r.p.productionQuantity) },
+      { header: 'Labour cost (PKR)', get: (r) => round2(r.p.labourCost) },
+      { header: 'Other costs (PKR)', get: (r) => round2(r.p.otherCosts) },
       { header: 'Material', get: (r) => (r.line ? materialName(r.line, materials) : '') },
-      { header: 'Quantity used', get: (r) => (r.line ? r.line.quantityUsed : '') },
+      { header: 'Quantity used', get: (r) => (r.line ? round2(r.line.quantityUsed) : '') },
       { header: 'Unit', get: (r) => (r.line ? r.line.unit : '') },
     ]);
   }
@@ -57,7 +58,7 @@ function buildCsv(kind, data) {
     { header: 'Time', get: (l) => l.createdAt },
     { header: 'Type', get: (l) => l.type },
     { header: 'Item', get: (l) => l.itemName },
-    { header: 'Quantity', get: (l) => l.quantity },
+    { header: 'Quantity', get: (l) => round2(l.quantity) },
     { header: 'Unit', get: (l) => l.unit },
     { header: 'Note', get: (l) => l.note },
   ]);

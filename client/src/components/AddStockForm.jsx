@@ -63,8 +63,8 @@ export default function AddStockForm({ material, onClose, onDone }) {
             id="quantity"
             name="quantity"
             type="number"
-            min={wholeOnly ? '1' : '0.001'}
-            step={wholeOnly ? '1' : '0.001'}
+            min={wholeOnly ? '1' : '0.01'}
+            step={wholeOnly ? '1' : '0.01'}
             onKeyDown={wholeOnly ? blockDecimalKey : undefined}
             required
             value={form.quantity}

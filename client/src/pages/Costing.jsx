@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { formatPKR } from '../utils/formatPKR';
 import Alert from '../components/Alert';
-import Loading from '../components/Loading';
+import { PageTableSkeleton } from '../components/Skeleton';
 import EmptyState from '../components/EmptyState';
 
 export default function Costing() {
@@ -16,7 +16,7 @@ export default function Costing() {
   }, []);
 
   if (error) return <Alert type="error">{error}</Alert>;
-  if (!products) return <Loading />;
+  if (!products) return <PageTableSkeleton columns={4} rows={5} hasAddButton={false} />;
 
   return (
     <div className="page">
