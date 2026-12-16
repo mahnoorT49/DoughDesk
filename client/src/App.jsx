@@ -15,6 +15,7 @@ import Prices from './pages/Prices';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
 import Help from './pages/Help';
+import ErrorPage from './pages/ErrorPage';
 import NotFound from './pages/NotFound';
 
 export default function App() {
@@ -40,6 +41,7 @@ export default function App() {
         <Route path="/help" element={<Help />} />
       </Route>
 
+      <Route path="/error" element={<ErrorPage />} />
       <Route path="*" element={<NotFound />} />
     </Routes>
   );

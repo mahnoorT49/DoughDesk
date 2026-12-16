@@ -24,8 +24,8 @@ const articles = [
   {
     category: 'start',
     title: 'Your account and your data',
-    summary: 'Change your password, download your data or delete it.',
-    text: 'On the Profile page you can change your password or delete your account. On the Settings page you can pick an accent colour, download your materials, products and activity as spreadsheets (CSV) or as one full backup file, and delete all your inventory data. Deleting cannot be undone, so you are asked to type DELETE first.',
+    summary: 'Change your email or password, download your data or delete it.',
+    text: 'On the Profile page you can edit your email, change your password or delete your account. On the Settings page you can switch between light and dark themes, download your materials, products and activity as spreadsheets (CSV) or as one full backup file, and delete all your inventory data. Deleting cannot be undone, so you are asked to type DELETE first.',
   },
   {
     category: 'stock',

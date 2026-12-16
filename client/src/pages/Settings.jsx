@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../api';
 import { toCsv, downloadFile } from '../utils/csv';
 import { round2 } from '../utils/units';
-import { ACCENTS, getAppearance, saveAppearance } from '../utils/appearance';
+import { getAppearance, saveAppearance } from '../utils/appearance';
 import Alert from '../components/Alert';
 import ConfirmDialog from '../components/ConfirmDialog';
 
@@ -11,6 +11,11 @@ const FILE_NAMES = {
   products: 'doughdesk-products.csv',
   activity: 'doughdesk-activity.csv',
 };
+
+const THEMES = [
+  { key: 'light', label: 'Light (Cream)', swatch: '#fcf4e7' },
+  { key: 'dark', label: 'Dark (Brown)', swatch: '#794a30' },
+];
 
 // Name of the material in a recipe line (the server may send an id or a full object)
 function materialName(line, materials) {
@@ -78,23 +83,13 @@ export default function Settings() {
   const [notice, setNotice] = useState(null);     // { type: 'success' | 'error', text }
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(null);     // the confirmation text while the delete box is open
-  const [look, setLook] = useState(getAppearance());          // { accent, density }
-  const [hex, setHex] = useState(look.accent.slice(1));       // the custom colour box (without the #)
+  const [look, setLook] = useState(getAppearance());          // { theme, density }
 
   // Appearance changes apply straight away and are saved in the browser
   function update(change) {
     const next = { ...look, ...change };
     setLook(next);
     saveAppearance(next);
-  }
-  function chooseAccent(color) {
-    setHex(color.slice(1));
-    update({ accent: color });
-  }
-  function changeHex(e) {
-    const value = e.target.value.replace(/[^0-9a-f]/gi, '').slice(0, 6);
-    setHex(value);
-    if (value.length === 6) update({ accent: '#' + value.toLowerCase() });
   }
 
   // Gets all the user's data from the server and saves it as a file
@@ -149,21 +144,22 @@ export default function Settings() {
 
       <div className="card settings-card">
         <h3 className="card-title">Appearance</h3>
-        <p>Choose an accent colour for buttons and highlights. Changes apply straight away.</p>
+        <p>Switch between light cream and dark brown themes. The navigation bar stays the same.</p>
 
-        <div className="swatch-row">
-          {ACCENTS.map((c) => (
+        <span className="field-label">Theme</span>
+        <div className="theme-row">
+          {THEMES.map((t) => (
             <button
-              key={c.color}
+              key={t.key}
               type="button"
-              aria-label={c.name}
-              className={'swatch' + (look.accent.toLowerCase() === c.color ? ' selected' : '')}
-              style={{ background: c.color }}
-              onClick={() => chooseAccent(c.color)}
-            />
+              className={'theme-option' + (look.theme === t.key ? ' selected' : '')}
+              aria-pressed={look.theme === t.key}
+              onClick={() => update({ theme: t.key })}
+            >
+              <span className="theme-swatch" style={{ background: t.swatch }} aria-hidden="true" />
+              <span>{t.label}</span>
+            </button>
           ))}
-          <label htmlFor="hex" className="inline">or custom #</label>
-          <input id="hex" className="hex-input" value={hex} onChange={changeHex} maxLength={6} />
         </div>
 
         <label htmlFor="density" className="field-label">Table density</label>

@@ -118,9 +118,25 @@ export function mockApi(path, method, body) {
 
   if (area === 'profile') {
     if (method === 'GET') return currentUser;
+    if (method === 'PUT' && id === 'email') {
+      if (!body?.currentPassword || body.currentPassword === 'wrong') {
+        throw new Error('Current password is incorrect');
+      }
+      const nextEmail = String(body.newEmail || body.email || '').trim().toLowerCase();
+      if (!nextEmail) throw new Error('New email is required');
+      currentUser = { ...currentUser, email: nextEmail };
+      return {
+        message: 'Email updated. You have been logged out — please log in again.',
+        requiresLogin: true,
+        user: currentUser,
+      };
+    }
     if (method === 'PUT' && id === 'password') {
       if (body && body.currentPassword === 'wrong') throw new Error('Current password is incorrect');
-      return { message: 'Password changed.' };
+      return {
+        message: 'Password changed. You have been logged out — please log in again.',
+        requiresLogin: true,
+      };
     }
     if (method === 'PUT') {
       const emailChanged = body?.email && body.email.trim().toLowerCase() !== currentUser.email.toLowerCase();
