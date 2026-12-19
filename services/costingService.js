@@ -166,6 +166,60 @@ export function calculateProfitPercent(costPerUnit, sellingPrice) {
   return round2((100 * (f - c)) / f);
 }
 
+/**
+ * Resolves up-to-date cost, sellingPrice, profitPercentage, and profitPerUnit.
+ * Uses product.profitPercentage (or profitOverride when supplied) so profit % stays fixed
+ * and sellingPrice/profitPerUnit recalculate from the latest material costs (returning null
+ * until every ingredient in the recipe has a recorded purchase quantity).
+ */
+export function resolveProductPricing(product, materials, profitOverride = undefined) {
+  const cost = calculateProductCost(product, materials);
+  const rawProfit = profitOverride !== undefined ? profitOverride : product?.profitPercentage;
+  const hasStoredProfit =
+    rawProfit !== null &&
+    rawProfit !== undefined &&
+    Number.isFinite(Number(rawProfit));
+
+  if (!hasStoredProfit) {
+    return {
+      cost,
+      hasStoredProfit: false,
+      profitPercentage: calculateProfitPercent(cost.costPerUnit, product?.sellingPrice),
+      sellingPrice: cost.sellingPrice,
+      profitPerUnit: cost.profitPerUnit,
+    };
+  }
+
+  const profitPercentage = Number(rawProfit);
+  const hasUnpricedMaterial = cost.warnings.some((w) =>
+    w.includes('purchase quantity is missing')
+  );
+
+  if (cost.costPerUnit === null || hasUnpricedMaterial) {
+    return {
+      cost,
+      hasStoredProfit: true,
+      profitPercentage,
+      sellingPrice: null,
+      profitPerUnit: null,
+    };
+  }
+
+  const sellingPrice = calculateSellingPrice(cost.costPerUnit, profitPercentage);
+  const profitPerUnit =
+    sellingPrice !== null && cost.costPerUnit !== null
+      ? round2(sellingPrice - cost.costPerUnit)
+      : null;
+
+  return {
+    cost,
+    hasStoredProfit: true,
+    profitPercentage,
+    sellingPrice,
+    profitPerUnit,
+  };
+}
+
 const round3 = (n) => Math.round((n + Number.EPSILON) * 1000) / 1000;
 
 export function convertUnit(value, fromUnit, toUnit) {

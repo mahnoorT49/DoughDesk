@@ -10,6 +10,7 @@ const createProduct = async(req, res) => {
 			production: req.body.production,
 			labourCost: req.body.labourCost,
 			otherCost: req.body.otherCost,
+			profitPercentage: req.body.profitPercentage,
 			sellingPrice: req.body.sellingPrice,
 			recipe: req.body.recipe
 		});

@@ -146,6 +146,8 @@ test('Inventory: restock (unit conversion + weighted avg), produce (costing chec
 	assert.equal(restocked.addedInBaseUnit, 0.5);
 	assert.equal(restocked.material.stockQuantity, 5.5);
 	assert.equal(restocked.material.averageCost, 183.64);
+	assert.equal(restocked.log.type, 'restock');
+	assert.equal(logs.length, 1);
 
 	// 3. Produce fails if recipe + wastage exceeds available stock (Flour has 1 kg; 8 cakes need 0.5 kg + 600 g waste = 1.1 kg)
 	const badProduce = await fetch(`${s.baseUrl}/api/inventory/produce`, {
@@ -190,7 +192,7 @@ test('Inventory: restock (unit conversion + weighted avg), produce (costing chec
 	assert.equal(produced.product.stockQuantity, 10); // 2 + 8
 	assert.equal(materials[0].stock, 0.4); // 1 - 0.6
 	assert.equal(materials[1].stock, 5.25); // 5.5 - 0.25
-	assert.equal(logs.length, 4); // 2 recipe 'use' + 1 wastage 'use' + 1 'produce'
+	assert.equal(logs.length, 5); // 1 restock + 2 recipe 'use' + 1 wastage 'use' + 1 'produce'
 
 	// 6. Sell fails if quantity > stock
 	const badSell = await fetch(`${s.baseUrl}/api/inventory/sell`, {
@@ -200,7 +202,7 @@ test('Inventory: restock (unit conversion + weighted avg), produce (costing chec
 	});
 	assert.equal(badSell.status, 400);
 
-	// 7. Sell succeeds and subtracts from product stock
+	// 7. Sell succeeds and subtracts from product stock + records 'sell' log
 	const sellRes = await fetch(`${s.baseUrl}/api/inventory/sell`, {
 		method: 'POST',
 		headers,
@@ -209,6 +211,12 @@ test('Inventory: restock (unit conversion + weighted avg), produce (costing chec
 	assert.equal(sellRes.status, 200);
 	const sold = await sellRes.json();
 	assert.equal(sold.product.stockQuantity, 7); // 10 - 3
+	assert.equal(sold.log.type, 'sell');
+	assert.equal(logs.length, 6); // + 1 'sell'
+
+	// 8. GET /api/inventory returns all 6 StockLog entries in Recent Activity
+	const invAfter = await (await fetch(`${s.baseUrl}/api/inventory`, { headers })).json();
+	assert.equal(invAfter.logs.length, 6);
 
 	s.stop();
 });

@@ -7,11 +7,7 @@ import {
 	getSameCategoryUnits,
 	getUnitCategoriesList,
 } from '../config/units.js';
-import {
-	calculateProductCost,
-	calculateSellingPrice,
-	calculateProfitPercent,
-} from '../services/costingService.js';
+import { resolveProductPricing } from '../services/costingService.js';
 import { getBaseUrl, crudRequest } from './apiClient.js';
 import { getSessionEmail } from './session.js';
 
@@ -52,21 +48,23 @@ function buildRecipe(items = [], materials = []) {
 }
 
 function formatProductRow(product, materials) {
-	const cost = calculateProductCost(product, materials);
+	const pricing = resolveProductPricing(product, materials);
 	return {
 		_id: product._id,
 		name: product.name,
 		stockQuantity: Number(product.stock ?? 0),
 		productionQuantity: Number(product.production ?? 0),
-		costPerUnit: cost.costPerUnit,
-		sellingPrice: product.sellingPrice ?? null,
+		costPerUnit: pricing.cost.costPerUnit,
+		sellingPrice: pricing.hasStoredProfit ? pricing.sellingPrice : (product.sellingPrice ?? null),
 	};
 }
 
 function formatProductDetail(product, materials) {
-	const cost = calculateProductCost(product, materials);
-	const sellingPrice = Number(product.sellingPrice ?? 0);
-	const profitPercentage = calculateProfitPercent(cost.costPerUnit, sellingPrice) ?? 0;
+	const pricing = resolveProductPricing(product, materials);
+	const sellingPrice = pricing.hasStoredProfit
+		? pricing.sellingPrice
+		: (pricing.sellingPrice ?? 0);
+	const profitPercentage = pricing.profitPercentage ?? 0;
 
 	return {
 		_id: product._id,
@@ -75,7 +73,7 @@ function formatProductDetail(product, materials) {
 		productionQuantity: Number(product.production ?? 0),
 		labourCost: Number(product.labourCost ?? 0),
 		otherCosts: Number(product.otherCost ?? 0),
-		costPerUnit: cost.costPerUnit,
+		costPerUnit: pricing.cost.costPerUnit,
 		profitPercentage,
 		sellingPrice,
 		recipe: (product.recipe || []).map((r) => {
@@ -184,9 +182,10 @@ export async function registerProduct(req, res) {
 			recipe,
 		};
 
-		const cost = calculateProductCost(productInput, materials);
 		const profitPercentage = Number(body.profitPercentage ?? 0);
-		productInput.sellingPrice = calculateSellingPrice(cost.costPerUnit, profitPercentage) || 0;
+		productInput.profitPercentage = profitPercentage;
+		const initialPricing = resolveProductPricing(productInput, materials, profitPercentage);
+		productInput.sellingPrice = initialPricing.sellingPrice ?? 0;
 
 		const created = await crudRequest(`${baseUrl}/api/crud/products`, {
 			method: 'POST',
@@ -217,8 +216,8 @@ export async function editProduct(req, res) {
 		const current = findProductTarget(products, req);
 		if (!current) return res.status(404).json({ message: 'Product not found' });
 
-		const currentCost = calculateProductCost(current, materials);
-		const existingProfit = calculateProfitPercent(currentCost.costPerUnit, current.sellingPrice) ?? 0;
+		const currentPricing = resolveProductPricing(current, materials);
+		const existingProfit = currentPricing.profitPercentage ?? 0;
 
 		const updatedFields = {
 			name: body.name !== undefined ? String(body.name).trim() : current.name,
@@ -236,8 +235,9 @@ export async function editProduct(req, res) {
 
 		const nextProfit =
 			body.profitPercentage !== undefined ? Number(body.profitPercentage) : existingProfit;
-		const nextCost = calculateProductCost(updatedFields, materials);
-		updatedFields.sellingPrice = calculateSellingPrice(nextCost.costPerUnit, nextProfit) || 0;
+		updatedFields.profitPercentage = nextProfit;
+		const nextPricing = resolveProductPricing(updatedFields, materials, nextProfit);
+		updatedFields.sellingPrice = nextPricing.sellingPrice ?? 0;
 
 		await crudRequest(
 			`${baseUrl}/api/crud/products?name=${encodeURIComponent(current.name)}&user=${encodeURIComponent(req.userId)}`,

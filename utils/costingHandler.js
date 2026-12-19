@@ -1,7 +1,7 @@
 // utils/costingHandler.js
 // Costing page handler (GET only): fetches products and materials from pure CRUD routes via fetch(),
 // runs costingService calculations, and returns the product cost summary or detailed breakdown.
-import { calculateProductCost, calculateProfitPercent } from '../services/costingService.js';
+import { calculateProductCost, resolveProductPricing } from '../services/costingService.js';
 import { getBaseUrl, crudRequest } from './apiClient.js';
 
 async function fetchProductsAndMaterials(baseUrl, userId, authHeader) {
@@ -66,15 +66,15 @@ export async function getCostingBreakdown(req, res) {
 			return res.status(404).json({ message: 'Product not found' });
 		}
 
-		const cost = calculateProductCost(product, materials);
-		const profitPercentage = calculateProfitPercent(cost.costPerUnit, product.sellingPrice);
+		const pricing = resolveProductPricing(product, materials);
+		const { cost } = pricing;
 
 		res.status(200).json({
 			product: {
 				_id: product._id,
 				name: product.name,
 				productionQuantity: Number(product.production ?? product.productionQuantity ?? 0),
-				profitPercentage,
+				profitPercentage: pricing.profitPercentage,
 			},
 			lines: cost.lines,
 			warnings: cost.warnings,
@@ -83,8 +83,8 @@ export async function getCostingBreakdown(req, res) {
 			otherCosts: cost.otherCosts,
 			totalCost: cost.totalCost,
 			costPerUnit: cost.costPerUnit,
-			sellingPrice: cost.sellingPrice,
-			profitPerUnit: cost.profitPerUnit,
+			sellingPrice: pricing.sellingPrice,
+			profitPerUnit: pricing.profitPerUnit,
 		});
 	} catch (error) {
 		res.status(error.status || 500).json({ message: error.message || 'Server Error' });

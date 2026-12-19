@@ -90,7 +90,7 @@ function fakeDb({ users = [], materials = [], products = [], logs = [], deletedA
 	StockLog.deleteMany = async (filter) => removeByUser(logs, filter.user);
 }
 
-test('Profile: name update keeps session, email update logs out, delete waits 30 days then purges', async () => {
+test('Profile: name/bakeryName keep session, email/password verify old password & log out, delete waits 30 days then purges', async () => {
 	clearSession();
 	const passwordHash = await bcrypt.hash('oldpass123', 10);
 	const userId = '66f000000000000000000001';
@@ -113,7 +113,7 @@ test('Profile: name update keeps session, email update logs out, delete waits 30
 		body: JSON.stringify({ email: 'irina@example.com', password: 'oldpass123' }),
 	});
 	let token = (await loginRes.json()).token;
-	assert.equal(getSessionEmail(), 'irina@example.com');
+	assert.equal(getSessionEmail(userId), 'irina@example.com');
 
 	// 2. Update name and bakeryName -> stays logged in and updates session bakeryName
 	const nameRes = await fetch(`${s.baseUrl}/api/profile`, {
@@ -126,8 +126,8 @@ test('Profile: name update keeps session, email update logs out, delete waits 30
 	assert.equal(nameData.requiresLogin, false);
 	assert.equal(nameData.user.name, 'Irina K');
 	assert.equal(nameData.user.bakeryName, 'Coffee Castle');
-	assert.equal(getSessionEmail(), 'irina@example.com');
-	assert.equal(getSessionBakeryName(), 'Coffee Castle');
+	assert.equal(getSessionEmail(userId), 'irina@example.com');
+	assert.equal(getSessionBakeryName(userId), 'Coffee Castle');
 
 	// Dashboard reflects bakeryName and title
 	const dashRes = await fetch(`${s.baseUrl}/api/dashboard`, {
@@ -138,27 +138,42 @@ test('Profile: name update keeps session, email update logs out, delete waits 30
 	assert.equal(dashData.bakeryName, 'Coffee Castle');
 	assert.equal(dashData.title, 'Coffee Castle at a glance');
 
-	// 3. Reject duplicate email
-	const dupRes = await fetch(`${s.baseUrl}/api/profile`, {
+	// 3. Changing email without password or with wrong password fails (400 / 401)
+	const noPwdEmail = await fetch(`${s.baseUrl}/api/profile/email`, {
 		method: 'PUT',
 		headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-		body: JSON.stringify({ email: 'taken@example.com' }),
+		body: JSON.stringify({ newEmail: 'irinak@example.com' }),
+	});
+	assert.equal(noPwdEmail.status, 400);
+
+	const badPwdEmail = await fetch(`${s.baseUrl}/api/profile/email`, {
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+		body: JSON.stringify({ newEmail: 'irinak@example.com', currentPassword: 'wrong' }),
+	});
+	assert.equal(badPwdEmail.status, 401);
+
+	// 4. Reject duplicate email even with right password
+	const dupRes = await fetch(`${s.baseUrl}/api/profile/email`, {
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+		body: JSON.stringify({ newEmail: 'taken@example.com', currentPassword: 'oldpass123' }),
 	});
 	assert.equal(dupRes.status, 409);
 
-	// 4. Update email -> logs out (clears session) and asks user to log in again
-	const emailRes = await fetch(`${s.baseUrl}/api/profile`, {
+	// 5. Update email with valid password -> logs out and asks user to log in again
+	const emailRes = await fetch(`${s.baseUrl}/api/profile/email`, {
 		method: 'PUT',
 		headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-		body: JSON.stringify({ email: 'irinak@example.com' }),
+		body: JSON.stringify({ newEmail: 'irinak@example.com', currentPassword: 'oldpass123' }),
 	});
 	assert.equal(emailRes.status, 200);
 	const emailData = await emailRes.json();
 	assert.equal(emailData.requiresLogin, true);
 	assert.match(emailData.message, /log in again/i);
-	assert.equal(getSessionEmail(), null);
+	assert.equal(getSessionEmail(userId), null);
 
-	// 5. Log back in with new email
+	// 6. Log back in with new email
 	const relogin1 = await fetch(`${s.baseUrl}/api/auth/login`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
@@ -166,17 +181,37 @@ test('Profile: name update keeps session, email update logs out, delete waits 30
 	});
 	assert.equal(relogin1.status, 200);
 	token = (await relogin1.json()).token;
-	assert.equal(getSessionEmail(), 'irinak@example.com');
+	assert.equal(getSessionEmail(userId), 'irinak@example.com');
 
-	// 6. Change password -> 200 & can log in with new password
-	const goodPass = await fetch(`${s.baseUrl}/api/auth/password`, {
+	// 7. Change password with wrong old password -> 401
+	const badPass = await fetch(`${s.baseUrl}/api/profile/password`, {
 		method: 'PUT',
 		headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-		body: JSON.stringify({ currentPassword: 'oldpass123', newPassword: 'newpass456' }),
+		body: JSON.stringify({ oldPassword: 'wrong', newPassword: 'newpass456' }),
+	});
+	assert.equal(badPass.status, 401);
+
+	// 8. Change password -> 200, logs out (requiresLogin: true, session cleared), can log in with new password
+	const goodPass = await fetch(`${s.baseUrl}/api/profile/password`, {
+		method: 'PUT',
+		headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+		body: JSON.stringify({ oldPassword: 'oldpass123', newPassword: 'newpass456' }),
 	});
 	assert.equal(goodPass.status, 200);
+	const passData = await goodPass.json();
+	assert.equal(passData.requiresLogin, true);
+	assert.match(passData.message, /log in again/i);
+	assert.equal(getSessionEmail(userId), null);
 
-	// 7. Delete account -> says it stays for 30 days, logs out, data still exists until 30 days pass
+	const relogin2 = await fetch(`${s.baseUrl}/api/auth/login`, {
+		method: 'POST',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ email: 'irinak@example.com', password: 'newpass456' }),
+	});
+	assert.equal(relogin2.status, 200);
+	token = (await relogin2.json()).token;
+
+	// 9. Delete account -> says it stays for 30 days, logs out, data still exists until 30 days pass
 	const delRes = await fetch(`${s.baseUrl}/api/profile`, {
 		method: 'DELETE',
 		headers: { Authorization: `Bearer ${token}` },
@@ -185,16 +220,16 @@ test('Profile: name update keeps session, email update logs out, delete waits 30
 	const delData = await delRes.json();
 	assert.equal(delData.requiresLogout, true);
 	assert.match(delData.message, /30 days/i);
-	assert.equal(getSessionEmail(), null);
+	assert.equal(getSessionEmail(userId), null);
 	assert.equal(deletedAccounts.length, 1);
-	assert.equal(users.length, 2); // still kept during 30-day window
+	assert.equal(users.length, 2);
 
-	// 8. Before 30 days pass, purgeExpiredAccounts does not delete it
+	// 10. Before 30 days pass, purgeExpiredAccounts does not delete it
 	const purgedEarly = await purgeExpiredAccounts(new Date(Date.now() + 10 * 24 * 60 * 60 * 1000));
 	assert.equal(purgedEarly, 0);
 	assert.equal(users.length, 2);
 
-	// 9. After 30 days pass, purgeExpiredAccounts permanently deletes user + all data
+	// 11. After 30 days pass, purgeExpiredAccounts permanently deletes user + all data
 	const purgedAfter30 = await purgeExpiredAccounts(new Date(Date.now() + 31 * 24 * 60 * 60 * 1000));
 	assert.equal(purgedAfter30, 1);
 	assert.equal(users.length, 1);

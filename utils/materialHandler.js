@@ -2,7 +2,7 @@
 // Materials page handler: resolves selected material (by name or id), keeps only the 3 material fields,
 // and forwards CRUD operations to /api/crud/materials via fetch().
 import { UNIT_CATEGORIES, getUnitCategory, getUnitCategoriesList } from '../config/units.js';
-import { convertUnit } from '../services/costingService.js';
+import { convertUnit, resolveProductPricing } from '../services/costingService.js';
 import { getBaseUrl, crudRequest } from './apiClient.js';
 import { getSessionEmail } from './session.js';
 
@@ -211,6 +211,33 @@ export async function removeMaterial(req, res) {
 	}
 }
 
+async function syncProductPricesForMaterial(baseUrl, userId, authHeader, materialId, materials) {
+	const products = await crudRequest(
+		`${baseUrl}/api/crud/products?user=${encodeURIComponent(userId)}`,
+		{ authHeader }
+	);
+	const affected = (products || []).filter((p) => {
+		if (p.profitPercentage === undefined || p.profitPercentage === null) return false;
+		return (p.recipe || []).some((r) => String(r.material?._id || r.material) === String(materialId));
+	});
+
+	await Promise.all(
+		affected.map((p) => {
+			const pricing = resolveProductPricing(p, materials);
+			const nextSellingPrice = pricing.sellingPrice ?? 0;
+			if (Number(p.sellingPrice ?? 0) === nextSellingPrice) return null;
+			return crudRequest(
+				`${baseUrl}/api/crud/products?name=${encodeURIComponent(p.name)}&user=${encodeURIComponent(userId)}`,
+				{
+					method: 'PUT',
+					authHeader,
+					body: { sellingPrice: nextSellingPrice },
+				}
+			);
+		})
+	);
+}
+
 /**
  * POST /api/inventory/restock
  * Converts incoming quantity to the material's saved unit, calculates weighted average cost,
@@ -281,6 +308,8 @@ export async function materialRestockHandler(req, res) {
 			price: weightedAvgCost,
 			purchaseQuantity: 1,
 		};
+
+		await syncProductPricesForMaterial(baseUrl, req.userId, authHeader, target._id, updatedList);
 
 		res.status(200).json({
 			message: 'Stock added',

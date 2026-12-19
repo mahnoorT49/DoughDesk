@@ -15,6 +15,7 @@ const product = new mongoose.Schema({
 	production: {type: Number, min: 0},
 	labourCost: {type: Number, min: 0},
 	otherCost: {type: Number, min: 0},
+	profitPercentage: {type: Number, min: 0},
 	sellingPrice: {type: Number, min: 0},
 	recipe: {type: [item]}
 }, { timestamps: true });

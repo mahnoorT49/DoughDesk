@@ -10,6 +10,7 @@ import { createApp } from '../server.js';
 import User from '../models/User.js';
 import Material from '../models/Material.js';
 import Product from '../models/Product.js';
+import StockLog from '../models/StockLog.js';
 
 const servers = [];
 after(() => {
@@ -172,6 +173,128 @@ test('POST, GET list, GET detail (by name & id), PUT (by name), DELETE (by name)
 
 	const listAfter = await (await fetch(`${s.baseUrl}/api/products`, { headers })).json();
 	assert.equal(listAfter.length, 0);
+
+	s.stop();
+});
+
+test('Registering a product before restocking materials keeps profitPercentage fixed and updates sellingPrice dynamically', async () => {
+	const passwordHash = await bcrypt.hash('pass123', 10);
+	const userId = '66f000000000000000000001';
+	const materials = [
+		{
+			_id: '66f000000000000000000109',
+			user: userId,
+			name: 'Butter',
+			unit: 'kg',
+			lowStockLevel: 1,
+			stock: 0,
+			price: 0,
+			purchaseQuantity: 0,
+		},
+	];
+	const products = [];
+	const logs = [];
+
+	fakeDb({
+		users: [{ _id: userId, name: 'Baker', email: 'baker@doughdesk.test', password: passwordHash }],
+		materials,
+		products,
+	});
+	Material.exists = async (filter) =>
+		materials.some((m) =>
+			(!filter?.user || String(m.user) === String(filter.user)) &&
+			(!filter?.name || m.name === filter.name)
+		);
+	Material.findOneAndUpdate = async (filter, update) => {
+		const item = materials.find((m) => String(m.user) === String(filter.user) && m.name === filter.name);
+		if (item && update?.$set) Object.assign(item, update.$set);
+		return item || null;
+	};
+	StockLog.find = async (filter) =>
+		logs.filter((l) => !filter?.user || String(l.user) === String(filter.user));
+	StockLog.create = async (doc) => {
+		const plain = doc.toObject ? doc.toObject() : doc;
+		const saved = { ...plain, _id: `66f00000000000000000040${logs.length + 1}`, createdAt: new Date().toISOString() };
+		logs.push(saved);
+		return saved;
+	};
+
+	const s = await startTestServer();
+	const token = await loginAs(s.baseUrl, 'baker@doughdesk.test', 'pass123');
+	const headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+
+	// 1. Register product BEFORE restocking Butter (Butter price: 0, purchaseQuantity: 0)
+	const createRes = await fetch(`${s.baseUrl}/api/products`, {
+		method: 'POST',
+		headers,
+		body: JSON.stringify({
+			name: 'Butter Cake',
+			productionQuantity: 4,
+			labourCost: 100,
+			otherCosts: 100,
+			profitPercentage: 50,
+			recipe: [{ material: 'Butter', quantityUsed: 1, unit: 'kg' }],
+		}),
+	});
+	assert.equal(createRes.status, 201);
+	const created = await createRes.json();
+	assert.equal(created.product.profitPercentage, 50);
+	assert.equal(created.product.sellingPrice, null);
+	assert.equal(products[0].profitPercentage, 50);
+
+	const unpricedCosting = await (await fetch(`${s.baseUrl}/api/costing/Butter%20Cake`, { headers })).json();
+	assert.equal(unpricedCosting.product.profitPercentage, 50);
+	assert.equal(unpricedCosting.sellingPrice, null);
+	assert.equal(unpricedCosting.profitPerUnit, null);
+	assert.ok(unpricedCosting.warnings.some((w) => w.includes('purchase quantity is missing')));
+
+	// 2. Restock Butter at 200 PKR/kg (2 kg for 400 PKR)
+	// Cost = 200 (Butter) + 100 + 100 = 400 -> 100/unit -> sellingPrice at 50% = 200, profitPerUnit = 100
+	const restock1 = await fetch(`${s.baseUrl}/api/inventory/restock`, {
+		method: 'POST',
+		headers,
+		body: JSON.stringify({ material: 'Butter', quantity: 2, unit: 'kg', cost: 400 }),
+	});
+	assert.equal(restock1.status, 200);
+
+	const list1 = await (await fetch(`${s.baseUrl}/api/products`, { headers })).json();
+	assert.equal(list1[0].costPerUnit, 100);
+	assert.equal(list1[0].sellingPrice, 200);
+
+	const detail1 = await (await fetch(`${s.baseUrl}/api/products/Butter%20Cake`, { headers })).json();
+	assert.equal(detail1.profitPercentage, 50);
+	assert.equal(detail1.costPerUnit, 100);
+	assert.equal(detail1.sellingPrice, 200);
+
+	const inv1 = await (await fetch(`${s.baseUrl}/api/inventory`, { headers })).json();
+	assert.equal(inv1.products[0].costPerUnit, 100);
+	assert.equal(inv1.products[0].sellingPrice, 200);
+
+	const costing1 = await (await fetch(`${s.baseUrl}/api/costing/Butter%20Cake`, { headers })).json();
+	assert.equal(costing1.product.profitPercentage, 50);
+	assert.equal(costing1.costPerUnit, 100);
+	assert.equal(costing1.sellingPrice, 200);
+	assert.equal(costing1.profitPerUnit, 100);
+
+	// 3. Restock Butter again at a higher price (2 kg for 1200 PKR -> weighted avg = 400 PKR/kg)
+	// Cost = 400 (Butter) + 100 + 100 = 600 -> 150/unit -> profitPercentage MUST stay 50, sellingPrice = 300
+	const restock2 = await fetch(`${s.baseUrl}/api/inventory/restock`, {
+		method: 'POST',
+		headers,
+		body: JSON.stringify({ material: 'Butter', quantity: 2, unit: 'kg', cost: 1200 }),
+	});
+	assert.equal(restock2.status, 200);
+
+	const costing2 = await (await fetch(`${s.baseUrl}/api/costing/Butter%20Cake`, { headers })).json();
+	assert.equal(costing2.product.profitPercentage, 50);
+	assert.equal(costing2.costPerUnit, 150);
+	assert.equal(costing2.sellingPrice, 300);
+	assert.equal(costing2.profitPerUnit, 150);
+
+	const detail2 = await (await fetch(`${s.baseUrl}/api/products/Butter%20Cake`, { headers })).json();
+	assert.equal(detail2.profitPercentage, 50);
+	assert.equal(detail2.costPerUnit, 150);
+	assert.equal(detail2.sellingPrice, 300);
 
 	s.stop();
 });

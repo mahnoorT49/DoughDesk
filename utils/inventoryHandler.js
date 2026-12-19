@@ -2,7 +2,7 @@
 // Inventory page handler: orchestrates reading inventory, recording production (+ optional wastage)
 // after checking material availability in costingService, and recording finished product sales.
 import { getSameCategoryUnits } from '../config/units.js';
-import { calculateProductCost, checkProductionMaterials } from '../services/costingService.js';
+import { checkProductionMaterials, resolveProductPricing } from '../services/costingService.js';
 import { getBaseUrl, crudRequest } from './apiClient.js';
 
 const round3 = (n) => Math.round((n + Number.EPSILON) * 1000) / 1000;
@@ -22,7 +22,7 @@ function formatInventoryMaterial(m) {
 }
 
 function formatInventoryProduct(p, materials) {
-	const cost = calculateProductCost(p, materials);
+	const pricing = resolveProductPricing(p, materials);
 	const recipeMaterials = (p.recipe || [])
 		.map((r) => materials.find((m) => String(m._id) === String(r.material)))
 		.filter(Boolean)
@@ -38,8 +38,8 @@ function formatInventoryProduct(p, materials) {
 		name: p.name,
 		stockQuantity: Number(p.stock ?? 0),
 		productionQuantity: Number(p.production ?? 0),
-		costPerUnit: cost.costPerUnit,
-		sellingPrice: p.sellingPrice ?? null,
+		costPerUnit: pricing.cost.costPerUnit,
+		sellingPrice: pricing.hasStoredProfit ? pricing.sellingPrice : (p.sellingPrice ?? null),
 		recipeMaterials,
 	};
 }
