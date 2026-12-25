@@ -6,9 +6,12 @@ import express from 'express';
 import jsonwebtoken from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import { connectToMongoDB } from './config/db.js';
+import Material from './models/Material.js';
+import Product from './models/Product.js';
 import User from './models/User.js';
 import AuthRoutes from './routes/auth.js';
 import CostingRoutes from './routes/costing.js';
+import CrudRoutes from './routes/crud.js';
 import DashboardRoutes from './routes/dashboard.js';
 import InventoryRoutes from './routes/inventory.js';
 import MaterialRoutes from './routes/material.js';
@@ -17,13 +20,13 @@ import ProductRoutes from './routes/product.js';
 import ProfileRoutes from './routes/profile.js';
 import SettingsRoutes from './routes/settings.js';
 import StockLogRoutes from './routes/stocklog.js';
+import { purgeExpiredAccounts } from './utils/profileHandler.js';
 import { setSession } from './utils/session.js';
 
 function corsMiddleware(req, res, next) {
 	res.header('Access-Control-Allow-Origin', req.headers.origin || '*');
 	res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
 	res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-	res.header('Access-Control-Max-Age', '86400');
 	if (req.method === 'OPTIONS') return res.sendStatus(204);
 	next();
 }
@@ -69,6 +72,7 @@ export function createApp() {
 
 	app.use('/api/auth', AuthRoutes);
 	app.use('/api/costing', CostingRoutes);
+	app.use('/api/crud', CrudRoutes);
 	app.use('/api/dashboard', DashboardRoutes);
 	app.use('/api/inventory', InventoryRoutes);
 	app.use('/api/materials', MaterialRoutes);
@@ -109,6 +113,8 @@ async function ensureReady() {
 		if (mongoose.connection.readyState !== 1) {
 			throw new Error('Could not connect to MongoDB (check MONGODB_URI and Atlas 0.0.0.0/0 Network Access)');
 		}
+		await Promise.all([Material.init(), Product.init()]);
+		await purgeExpiredAccounts();
 	})().catch((err) => {
 		readyPromise = null;
 		throw err;
@@ -118,7 +124,6 @@ async function ensureReady() {
 
 // Default Express export for Vercel Serverless / Express preset
 const serverlessApp = express();
-serverlessApp.use(corsMiddleware);
 serverlessApp.use(async (req, res, next) => {
 	try {
 		await ensureReady();
